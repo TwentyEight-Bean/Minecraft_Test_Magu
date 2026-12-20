@@ -1,0 +1,15 @@
+{
+  "item.magufruit.magu_magu_no_mi": "Magu Magu no Mi (Awakened Fleet Admiral)",
+  "key.categories.magufruit": "Magu Magu no Mi (Fleet Admiral)",
+  "key.magufruit.magu_z": "[Z] Dai Funka (Great Eruption)",
+  "key.magufruit.magu_x": "[X] Volcanic Eruption",
+  "key.magufruit.magu_c": "[C] Inugami Guren (Magma Hound)",
+  "key.magufruit.magu_g": "[G] Meigo: Hell Hound (Conqueror's Haki)",
+  "key.magufruit.magu_v": "[V] Ryusei Kazan (Volcanic Storm)",
+  "key.magufruit.magu_r": "[R] Punk Hazard: Molten Awakening",
+  "key.magufruit.magu_f": "[F] Magma Surge (Jet Flight)",
+  "entity.magufruit.magu_fake_debris": "Magma Terrain Debris",
+  "entity.magufruit.magu_projectile": "Magma Construct Projectile",
+  "entity.magufruit.magu_puddle": "Boiling Magma Puddle",
+  "entity.magufruit.magu_vfx": "Magma Volcanic Construct"
+}

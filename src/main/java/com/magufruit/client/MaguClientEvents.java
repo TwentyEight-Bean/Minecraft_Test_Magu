@@ -1,0 +1,275 @@
+package com.magufruit.client;
+
+import com.magufruit.MaguFruitMod;
+import com.magufruit.capability.IMaguData;
+import com.magufruit.capability.MaguDataProvider;
+import com.magufruit.client.render.MaguProceduralMeshes;
+import com.magufruit.network.MaguEffectS2C;
+import com.magufruit.network.MaguInputC2S;
+import com.magufruit.network.MaguNetwork;
+import com.magufruit.skill.MaguSkillManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Xu ly Forge Client Events (tach biet hoan toan tren Dist.CLIENT):
+ *  - Chi nhan input phim & render VFX khi nguoi choi so huu Magu Magu no Mi (tuong thich da mod).
+ *  - Xoa suong mu do khi lan trong Lava (Volcanic Immunity).
+ *  - Camera Shake, Dynamic FOV, RenderLevelStageEvent (Molten Domain, Magma Surge Jet, Z/C/G morphs, Conqueror's Haki).
+ */
+@Mod.EventBusSubscriber(modid = MaguFruitMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public final class MaguClientEvents {
+    private static boolean prevZDown = false;
+    private static boolean prevCDown = false;
+
+    private MaguClientEvents() {}
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        MaguClientVfxState.tick();
+
+        if (mc.player == null || mc.screen != null) return;
+
+        mc.player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
+            if (!data.hasFruit()) {
+                prevZDown = false;
+                prevCDown = false;
+                return;
+            }
+
+            // [Z] Tap / Hold
+            boolean zDown = MaguClientRegistry.KEY_Z.isDown();
+            if (zDown && !prevZDown) MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_Z_PRESS));
+            else if (!zDown && prevZDown) MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_Z_RELEASE));
+            prevZDown = zDown;
+
+            // [C] Tap / Hold
+            boolean cDown = MaguClientRegistry.KEY_C.isDown();
+            if (cDown && !prevCDown) MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_C_PRESS));
+            else if (!cDown && prevCDown) MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_C_RELEASE));
+            prevCDown = cDown;
+
+            // [X], [G], [V], [R], [F]
+            while (MaguClientRegistry.KEY_X.consumeClick()) {
+                MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_X_PRESS));
+            }
+            while (MaguClientRegistry.KEY_G.consumeClick()) {
+                MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_G_PRESS));
+            }
+            while (MaguClientRegistry.KEY_V.consumeClick()) {
+                MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_V_PRESS));
+            }
+            while (MaguClientRegistry.KEY_R.consumeClick()) {
+                MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_R_PRESS));
+            }
+            while (MaguClientRegistry.KEY_F.consumeClick()) {
+                MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_F_TOGGLE));
+            }
+        });
+    }
+
+    /**
+     * [M1] Chuot trai khi so huu trai va tay khong (khong anh huong khi cam cup/riu/vu khi khac).
+     */
+    @SubscribeEvent
+    public static void onAttackClick(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null) return;
+
+        mc.player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
+            if (!data.hasFruit()) return;
+            if (mc.player.getMainHandItem().isEmpty()) {
+                MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_M1));
+                event.setCanceled(true);
+                event.setSwingHand(true);
+            }
+        });
+    }
+
+    /**
+     * Noi tai Volcanic Immunity: Xoa hieu ung suong mu do che tam nhin khi lan trong Lava.
+     */
+    @SubscribeEvent
+    public static void onRenderFog(ViewportEvent.RenderFog event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || event.getCamera().getFluidInCamera() != FogType.LAVA) return;
+        boolean hasMagu = mc.player.getCapability(MaguDataProvider.MAGU_DATA)
+                .map(IMaguData::hasFruit).orElse(false);
+        if (hasMagu) {
+            event.setNearPlaneDistance(-4.0F);
+            event.setFarPlaneDistance(64.0F);
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        if (MaguClientVfxState.shakeTicks > 0 && MaguClientVfxState.shakeIntensity > 0.01F) {
+            float decay = MaguClientVfxState.shakeTicks / (float) MaguClientVfxState.shakeMaxTicks;
+            float amp = MaguClientVfxState.shakeIntensity * decay;
+            double time = (System.nanoTime() * 1e-9) * 58.0;
+            event.setYaw(event.getYaw() + (float) (Math.sin(time) * amp * 2.3));
+            event.setPitch(event.getPitch() + (float) (Math.cos(time * 1.3) * amp * 1.8));
+            event.setRoll(event.getRoll() + (float) (Math.sin(time * 1.7) * amp * 2.5));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onComputeFov(ViewportEvent.ComputeFov event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        mc.player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
+            if (!data.hasFruit()) return;
+            if (data.isSurgeActive()) event.setFOV(event.getFOV() + 10.0);
+            else if (data.getHoundPhase() == 1 || data.getMeigoPhase() == 2) event.setFOV(event.getFOV() + 14.0);
+        });
+    }
+
+    @SubscribeEvent
+    public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+
+        PoseStack ps = event.getPoseStack();
+        Vec3 cam = event.getCamera().getPosition();
+        float pt = event.getPartialTick();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+
+        ps.pushPose();
+        ps.translate(-cam.x, -cam.y, -cam.z);
+
+        // 1. VFX gan voi tung Player
+        for (Player p : mc.level.players()) {
+            p.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
+                if (!data.hasFruit()) return;
+                Vec3 pPos = p.getPosition(pt);
+                float time = p.tickCount + pt;
+                Vec3 look = p.getViewVector(pt);
+                Vec3 right = look.cross(new Vec3(0, 1, 0));
+                if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+                right = right.normalize();
+
+                // [F] Magma Surge: Cot xoai phan luc dung nham soi 3D duoi that lung
+                if (data.isSurgeActive()) {
+                    ps.pushPose();
+                    ps.translate(pPos.x, pPos.y, pPos.z);
+                    MaguProceduralMeshes.renderMagmaJetVortex(ps, buffers, time);
+                    ps.popPose();
+                }
+
+                // [Z] Hold Dai Funka: Tay phai phong cuc dai thanh Nam Dam Dung Nham Khong Lo
+                if (data.getChargingSkill() == IMaguData.CHARGE_Z && data.getChargeTicks() >= 4) {
+                    float grow = Mth.clamp((data.getChargeTicks() + pt) / MaguSkillManager.Z_MAX_CHARGE, 0.25F, 1.0F);
+                    Vec3 fistPos = pPos.add(0, p.getEyeHeight() - 0.25, 0).add(right.scale(0.55)).add(look.scale(0.95));
+                    ps.pushPose();
+                    ps.translate(fistPos.x, fistPos.y, fistPos.z);
+                    MaguProceduralMeshes.orientPoseAlong(ps, look);
+                    MaguProceduralMeshes.renderMagmaFist(ps, buffers, 0.7F + grow * 1.15F, time, 0.96F);
+                    ps.popPose();
+                }
+
+                // [C] Hold Inugami Guren: Dau Cho Soi Dung Nham Khong Lo boc nua than truoc
+                if (data.getHoundPhase() == 1 || data.getHoundPhase() == 2) {
+                    Vec3 headPos = pPos.add(0, 1.1, 0).add(look.scale(1.2));
+                    ps.pushPose();
+                    ps.translate(headPos.x, headPos.y, headPos.z);
+                    MaguProceduralMeshes.orientPoseAlong(ps, look);
+                    MaguProceduralMeshes.renderMagmaHoundHead(ps, buffers, 1.65F, time, 0.94F);
+                    ps.popPose();
+                }
+
+                // [G] Meigo Pha 1 & 2: Vuot dung nham sieu nhiet + tia set Haki Ba Vuong den-do lach tach quanh tay phai
+                if (data.getMeigoPhase() == 1 || data.getMeigoPhase() == 2) {
+                    Vec3 clawPos = pPos.add(0, p.getEyeHeight() - 0.2, 0).add(right.scale(0.5)).add(look.scale(0.85));
+                    ps.pushPose();
+                    ps.translate(clawPos.x, clawPos.y, clawPos.z);
+                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucent(buffers),
+                            0.42F, 8, 10, 1.0F, 0.95F, 0.72F, 0.92F, LightTexture.FULL_BRIGHT);
+                    ps.popPose();
+                    MaguProceduralMeshes.renderConquerorHakiBurst(ps, buffers, clawPos, 2.6F, (time * 0.15F) % 0.7F, p.tickCount / 2L);
+                }
+
+                // [Passive] Logia Elemental Reflex Flash: Chop lop dung nham soi quanh than
+                if (data.getReflexFlashTicks() > 0) {
+                    float a = Mth.clamp((data.getReflexFlashTicks() - pt) / 12.0F, 0.0F, 1.0F);
+                    ps.pushPose();
+                    ps.translate(pPos.x, pPos.y + 1.0, pPos.z);
+                    ps.scale(0.85F + (1.0F - a) * 0.45F, 1.15F, 0.85F + (1.0F - a) * 0.45F);
+                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucent(buffers),
+                            1.0F, 10, 14, 1.0F, 0.35F, 0.02F, a * 0.75F, LightTexture.FULL_BRIGHT);
+                    ps.popPose();
+                }
+
+                // [R] Punk Hazard Molten Domain: Lop da bazan nut mach dung nham bam dia hinh ban kinh 24 block
+                if (data.getDomainTicks() > 0) {
+                    Vec3 dCenter = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
+                    float prog = Mth.clamp(data.getDomainTicks() / (float) MaguSkillManager.DOMAIN_DURATION, 0.0F, 1.0F);
+                    float cool = prog > 0.88F ? (prog - 0.88F) / 0.12F : 0.0F;
+                    ps.pushPose();
+                    ps.translate(dCenter.x, dCenter.y, dCenter.z);
+                    MaguProceduralMeshes.renderTerrainMagmaDisc(ps, buffers, mc.level, dCenter, 23.0F, cool, time, 6, 28);
+                    ps.popPose();
+                }
+            });
+        }
+
+        // 2. Render cac WorldBurst tuc thi
+        for (MaguClientVfxState.WorldBurst b : MaguClientVfxState.ACTIVE_BURSTS) {
+            float prog = Mth.clamp((b.age + pt) / b.maxAge, 0.0F, 1.0F);
+            float fade = 1.0F - prog;
+
+            switch (b.type) {
+                case MaguEffectS2C.FX_CONQUEROR_HAKI ->
+                        MaguProceduralMeshes.renderConquerorHakiBurst(ps, buffers, b.pos, b.scale, prog, b.seed);
+                case MaguEffectS2C.FX_MAGMA_EXPLOSION -> {
+                    float r = b.scale * (0.22F + Mth.sin(prog * (float) (Math.PI * 0.65)) * 0.88F);
+                    ps.pushPose();
+                    ps.translate(b.pos.x, b.pos.y + 0.5, b.pos.z);
+                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucent(buffers),
+                            r, 12, 16, 1.0F, 0.25F, 0.02F, fade * 0.65F, LightTexture.FULL_BRIGHT);
+                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucent(buffers),
+                            r * 0.62F, 10, 14, 1.0F, 0.92F, 0.58F, fade * 0.88F, LightTexture.FULL_BRIGHT);
+                    ps.popPose();
+                }
+                case MaguEffectS2C.FX_WARNING_RING -> {
+                    ps.pushPose();
+                    ps.translate(b.pos.x, b.pos.y + 0.06, b.pos.z);
+                    MaguProceduralMeshes.renderCylinderY(ps, MaguProceduralMeshes.translucent(buffers),
+                            0.0F, 0.16F, b.scale * (0.6F + prog * 0.4F), b.scale * (0.6F + prog * 0.4F),
+                            22, 1.0F, 0.14F, 0.02F, fade * 0.85F);
+                    ps.popPose();
+                }
+                case MaguEffectS2C.FX_MELEE_ARC -> {
+                    ps.pushPose();
+                    ps.translate(b.pos.x, b.pos.y, b.pos.z);
+                    ps.mulPose(Axis.YP.rotationDegrees(-b.yaw));
+                    MaguProceduralMeshes.renderBox(ps, MaguProceduralMeshes.translucent(buffers),
+                            b.scale, 0.16F, 0.75F, 1.0F, 0.36F, 0.04F, fade * 0.85F, LightTexture.FULL_BRIGHT);
+                    ps.popPose();
+                }
+                default -> {}
+            }
+        }
+
+        ps.popPose();
+        buffers.endBatch();
+    }
+}

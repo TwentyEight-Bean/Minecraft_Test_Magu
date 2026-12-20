@@ -1,0 +1,15 @@
+{
+  "item.magufruit.magu_magu_no_mi": "Trái Dung Nham — Magu Magu no Mi (Thức Tỉnh)",
+  "key.categories.magufruit": "Trái Dung Nham (Magu Magu no Mi)",
+  "key.magufruit.magu_z": "[Z] Dai Funka - Đại Phún Hỏa",
+  "key.magufruit.magu_x": "[X] Volcanic Eruption - Địa Chấn Nham Thạch",
+  "key.magufruit.magu_c": "[C] Inugami Guren - Khuyển Giảo Hồng Liên",
+  "key.magufruit.magu_g": "[G] Meigo - Minh Cẩu Haki Bá Vương",
+  "key.magufruit.magu_v": "[V] Ryusei Kazan - Lưu Tinh Hỏa Sơn",
+  "key.magufruit.magu_r": "[R] Punk Hazard - Lãnh Địa Hải Nham",
+  "key.magufruit.magu_f": "[F] Magma Surge - Bay Phản Lực Dung Nham",
+  "entity.magufruit.magu_fake_debris": "Mảnh Đá Bazan Giả",
+  "entity.magufruit.magu_projectile": "Khối Nham Thạch Bay",
+  "entity.magufruit.magu_puddle": "Vũng Dung Nham Sôi",
+  "entity.magufruit.magu_vfx": "Hiệu Ứng Dung Nham 3D"
+}
