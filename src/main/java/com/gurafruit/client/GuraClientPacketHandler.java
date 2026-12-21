@@ -6,9 +6,6 @@ import com.gurafruit.network.SyncGuraDataS2C;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 
-/**
- * Tang xu ly goi tin rieng cho Client (co lap hoan toan khoi Server/Common).
- */
 public final class GuraClientPacketHandler {
     private GuraClientPacketHandler() {}
 
@@ -19,28 +16,24 @@ public final class GuraClientPacketHandler {
         if (e == null) return;
         e.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
             d.setHasFruit(m.hasFruit);
-            d.setSeismicPressure(m.seismicPressure);
+            d.setActiveFractureCount(m.activeFractureCount);
+            d.setVaultCharges(m.vaultCharges);
+            d.setVaultRechargeTicks(m.vaultRechargeTicks);
+            d.setDiving(m.diving);
             d.setCdM1(m.cdM1); d.setCdZ(m.cdZ); d.setCdX(m.cdX);
-            d.setCdC(m.cdC); d.setCdG(m.cdG); d.setCdV(m.cdV);
-            d.setCdR(m.cdR); d.setCdF(m.cdF);
+            d.setCdC(m.cdC); d.setCdG(m.cdG); d.setCdV(m.cdV); d.setCdR(m.cdR);
             d.setM1Combo(m.m1Combo);
-            d.setChargingSkill(m.chargingSkill);
-            d.setChargeTicks(m.chargeTicks);
-            d.setGekishinTicks(m.gekishinTicks);
-            d.setKabutoPhase(m.kabutoPhase);
-            d.setKabutoTicks(m.kabutoTicks);
-            d.setKabutoTargetId(m.kabutoTargetId);
+            d.setKaishinTicks(m.kaishinTicks);
+            d.setRuptureAnimMode(m.ruptureAnimMode);
+            d.setRuptureAnimTicks(m.ruptureAnimTicks);
+            d.setClampPhase(m.clampPhase);
+            d.setClampTicks(m.clampTicks);
             d.setMeidoPhase(m.meidoPhase);
             d.setMeidoTicks(m.meidoTicks);
             d.setTsunamiTicks(m.tsunamiTicks);
-            d.setShimaCastTicks(m.shimaCastTicks);
-            d.setShimaDomainTicks(m.shimaDomainTicks);
-            d.setShimaPullTicks(m.shimaPullTicks);
-            d.setShimaSilenceTicks(m.shimaSilenceTicks);
-            d.setShimaCenter(m.shimaX, m.shimaY, m.shimaZ);
-            d.setSurgeActive(m.surgeActive);
-            d.setSurgeTicks(m.surgeTicks);
-            d.setAirHopsUsed(m.airHopsUsed);
+            d.setShimaPhase(m.shimaPhase);
+            d.setShimaTicks(m.shimaTicks);
+            d.setShimaOrigin(m.shimaX, m.shimaY, m.shimaZ, d.getShimaDirX(), d.getShimaDirZ());
         });
     }
 

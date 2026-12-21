@@ -3,6 +3,7 @@ package com.gurafruit.client;
 import com.gurafruit.network.GuraEffectS2C;
 import com.magufruit.client.MaguClientVfxState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -10,17 +11,14 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Quan ly VFX tuc thi cua Gura Gura no Mi phia Client:
- *  - World Tilt Camera Roll (+-14 do) & Bau troi ran nut cho [R] Shima Yurashi
- *  - Danh sach GuraBurst 3D (Song ap luc tron, Manh kinh vo bay, Haki 2-pass, Vet chem Murakumogiri, Cot nuoc Song Than)
+ * Quan ly trang thai VFX Gura Rework phia Client:
+ *  - Camera World Tilt (+20 -> -20 do) cho [R] Shima Yurashi
+ *  - Danh sach GuraBurst (Voronoi Shatter, Sky Voronoi Web, Sky Rain Shards, 2-Pass Haki, Smooth Rings, Tsunami Collision)
  */
 public final class GuraClientVfxState {
     public static float worldTiltMaxDeg = 0.0F;
     public static int worldTiltTicks = 0;
     public static int worldTiltTotal = 1;
-
-    public static int shatteredSkyTicks = 0;
-    public static float shatteredSkyStrength = 0.0F;
 
     public static final List<GuraBurst> ACTIVE_BURSTS = new ArrayList<>();
 
@@ -45,38 +43,43 @@ public final class GuraClientVfxState {
         }
     }
 
+    /** Tinh goc nghieng the gioi hien tai (+20 -> -20 do muot ma). */
+    public static float getCurrentWorldTiltDeg() {
+        if (worldTiltTicks <= 0 || worldTiltTotal <= 0) return 0.0F;
+        float p = 1.0F - (worldTiltTicks / (float) worldTiltTotal);
+        // Song sin 2 nhip (+20 -> -20 -> 0) tao cam giac be nghieng dao Marineford!
+        float env = Mth.sin(p * (float) Math.PI);
+        return Mth.sin(p * (float) (Math.PI * 2.0)) * worldTiltMaxDeg * (0.45F + 0.55F * env);
+    }
+
     public static void handleEffect(int type, double x, double y, double z, float intensity, int durationTicks, float yaw) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 pos = new Vec3(x, y, z);
         double dist = mc.player != null ? mc.player.position().distanceTo(pos) : 0.0;
-        float falloff = (float) Math.max(0.0, 1.0 - dist / 80.0);
+        float falloff = (float) Math.max(0.0, 1.0 - dist / 90.0);
 
         switch (type) {
             case GuraEffectS2C.FX_CAMERA_SHAKE -> MaguClientVfxState.triggerShake(intensity * falloff, durationTicks);
             case GuraEffectS2C.FX_CONQUEROR_HAKI -> {
-                MaguClientVfxState.triggerShake(3.0F * falloff, 22);
-                if (dist < 56.0) {
+                MaguClientVfxState.triggerShake(3.1F * falloff, 24);
+                if (dist < 64.0) {
                     MaguClientVfxState.impactFrameTicks = 3;
                 }
                 ACTIVE_BURSTS.add(new GuraBurst(type, pos, intensity, durationTicks, yaw));
             }
             case GuraEffectS2C.FX_WORLD_TILT -> {
-                if (dist < 110.0) {
+                if (dist < 42.0) {
                     worldTiltMaxDeg = intensity;
                     worldTiltTicks = Math.max(1, durationTicks);
                     worldTiltTotal = worldTiltTicks;
                 }
             }
-            case GuraEffectS2C.FX_SHATTERED_SKY -> {
-                if (dist < 140.0) {
-                    shatteredSkyStrength = Math.max(shatteredSkyStrength, intensity);
-                    shatteredSkyTicks = Math.max(shatteredSkyTicks, durationTicks);
-                }
-            }
             case GuraEffectS2C.FX_QUAKE_RING,
-                 GuraEffectS2C.FX_GLASS_SHATTER,
+                 GuraEffectS2C.FX_VORONOI_SHATTER,
+                 GuraEffectS2C.FX_SKY_VORONOI_WEB,
                  GuraEffectS2C.FX_BLADE_ARC,
-                 GuraEffectS2C.FX_WATER_COLLISION -> ACTIVE_BURSTS.add(new GuraBurst(type, pos, intensity, durationTicks, yaw));
+                 GuraEffectS2C.FX_WATER_COLLISION,
+                 GuraEffectS2C.FX_SKY_RAIN_SHARDS -> ACTIVE_BURSTS.add(new GuraBurst(type, pos, intensity, durationTicks, yaw));
             default -> {}
         }
     }
@@ -85,10 +88,6 @@ public final class GuraClientVfxState {
         if (worldTiltTicks > 0) {
             worldTiltTicks--;
             if (worldTiltTicks == 0) worldTiltMaxDeg = 0.0F;
-        }
-        if (shatteredSkyTicks > 0) {
-            shatteredSkyTicks--;
-            if (shatteredSkyTicks == 0) shatteredSkyStrength = 0.0F;
         }
         Iterator<GuraBurst> it = ACTIVE_BURSTS.iterator();
         while (it.hasNext()) {

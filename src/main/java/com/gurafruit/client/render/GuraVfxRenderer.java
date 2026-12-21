@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
 
 public class GuraVfxRenderer extends EntityRenderer<GuraVfxEntity> {
     public GuraVfxRenderer(EntityRendererProvider.Context ctx) {
@@ -23,10 +22,6 @@ public class GuraVfxRenderer extends EntityRenderer<GuraVfxEntity> {
 
         ps.pushPose();
         switch (e.getVfxType()) {
-            case GuraVfxEntity.TYPE_AIR_CRACK ->
-                    GuraProceduralMeshes.renderAirCrackPlane(ps, buffers, e.getDir(), a, prog, time);
-            case GuraVfxEntity.TYPE_FRACTURE_DOME ->
-                    GuraProceduralMeshes.renderFractureDome(ps, buffers, a, prog, time);
             case GuraVfxEntity.TYPE_TSUNAMI_WAVE ->
                     GuraProceduralMeshes.renderTsunamiWave(ps, buffers, e.getDir(), a, b, prog, time);
             case GuraVfxEntity.TYPE_QUAKE_PILLAR ->
@@ -35,8 +30,6 @@ public class GuraVfxRenderer extends EntityRenderer<GuraVfxEntity> {
                     GuraProceduralMeshes.renderTectonicRift(ps, buffers, e.getDir(), a, b, prog, time);
             case GuraVfxEntity.TYPE_SKY_SLASH ->
                     GuraProceduralMeshes.renderSkySlash(ps, buffers, e.getDir(), a, b, prog);
-            case GuraVfxEntity.TYPE_AIR_HOP_CRACK ->
-                    GuraProceduralMeshes.renderAirCrackPlane(ps, buffers, new Vec3(0, 1, 0), a, prog, time);
             default -> {}
         }
         ps.popPose();

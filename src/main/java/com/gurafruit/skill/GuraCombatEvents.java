@@ -2,6 +2,7 @@ package com.gurafruit.skill;
 
 import com.gurafruit.capability.GuraDataProvider;
 import com.gurafruit.capability.IGuraData;
+import com.gurafruit.entity.SpatialFractureEntity;
 import com.gurafruit.network.GuraEffectS2C;
 import com.magufruit.config.MaguConfig;
 import com.magufruit.network.MaguDamageNumberS2C;
@@ -23,55 +24,20 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
- * Xu ly 3 Noi Tai (Passives) & Hien So Dame 3D cho Gura Gura no Mi:
- *  1) Yonko's Tenacity (Super Armor): Giam 35% sat thuong + mien knockback khi dang gong/thi trien don nang.
- *  2) Quake Resonance (Fractured): Danh dau Fractured 4 giay -> don ke tiep kich no sat thuong chuan cong them.
- *  3) Tectonic Footing: Mien sat thuong roi sau [F] / don tren khong; tiep dat >= 5 block tao chan dong nho.
- *  4) I-frame 100% trong pha grab [C] Kabutowari va pha gong [R] Shima Yurashi.
- *  5) Hien so dame noi 3D (chuan xac sau giap) cho nguoi so huu Gura Gura.
+ * 2 Noi Tai Gura Gura Rework + Hien So Dame 3D:
+ *  1) Unshakable Emperor: Mien knockback + giam 35% sat thuong khi ra don nang;
+ *     neu bi danh mat >20% mau trong 1 hit -> tu dong bat Vet Nut phan don day vang ke danh can chien!
+ *  2) Tectonic Impact: Mien sat thuong roi sau [F]; roi >= 5 block tao song nut nhe don co/hoa.
  */
 public final class GuraCombatEvents {
-    private static final Map<UUID, Long> FRACTURED_UNTIL = new ConcurrentHashMap<>();
-
     private GuraCombatEvents() {}
-
-    /**
-     * Kiem tra va kich no Noi tai Quake Resonance tren muc tieu.
-     * Tra ve true neu muc tieu da mang dau Fractured va vua duoc kich no!
-     */
-    public static boolean triggerOrMarkFractured(ServerLevel sl, ServerPlayer caster, LivingEntity target, float dmgMult) {
-        long now = sl.getGameTime();
-        Long until = FRACTURED_UNTIL.get(target.getUUID());
-        if (until != null && now <= until) {
-            FRACTURED_UNTIL.remove(target.getUUID());
-            // Kich no cong huong sat thuong chuan!
-            float bonus = 4.2F * dmgMult;
-            target.invulnerableTime = 0;
-            target.hurt(sl.damageSources().indirectMagic(caster, caster), bonus);
-            sl.playSound(null, target.getX(), target.getY() + 1.0, target.getZ(),
-                    SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.35F);
-            sl.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
-                    14, 0.45, 0.55, 0.45, 0.14);
-            return true;
-        } else {
-            FRACTURED_UNTIL.put(target.getUUID(), now + 80L); // 4 giay
-            sl.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
-                    5, 0.35, 0.45, 0.35, 0.02);
-            return false;
-        }
-    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttack(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(data -> {
-            if (!data.hasFruit()) return;
-            if (data.isInvulnerableSkillState()) {
+            if (data.hasFruit() && data.isInvulnerableSkillState()) {
                 event.setCanceled(true);
             }
         });
@@ -87,7 +53,6 @@ public final class GuraCombatEvents {
                 event.setCanceled(true);
                 return;
             }
-            // Noi tai 1: Yonko's Tenacity — giam 35% sat thuong khi dang gong/danh don nang
             if (data.hasSuperArmor() && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 event.setAmount(event.getAmount() * 0.65F);
             }
@@ -101,37 +66,25 @@ public final class GuraCombatEvents {
             if (!data.hasFruit()) return;
             float dist = event.getDistance();
 
-            // Noi tai 3: Tectonic Footing — mien sat thuong roi khi dung [F] hoac sau don tren khong
-            if (data.isSurgeActive() || data.getFallImmuneTicks() > 0) {
+            if (data.isDiving() || data.getFallImmuneTicks() > 0) {
                 event.setDamageMultiplier(0.0F);
                 event.setCanceled(true);
             }
 
-            // Tiep dat tu do cao >= 5 block tao vong chan dong nho don co/hoa & nut nhe mat dat
-            if (dist >= 5.0F) {
+            if (dist >= 5.0F && !data.isDiving()) {
                 ServerLevel sl = player.serverLevel();
                 Vec3 pos = player.position();
                 VolcanicTerrainDestroyer.clearFoliageInRadius(sl, pos, 4.5);
                 if (dist >= 8.0F) {
-                    TectonicTerrainDestroyer.carveSeismicCrater(sl, pos, 3.2, 0.8);
+                    TectonicTerrainDestroyer.carveSeismicCrater(sl, pos, 3.0, 0.8);
                 }
                 MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, pos.x, pos.y + 0.1, pos.z, 4.5F, 12), sl, pos, 56.0);
                 sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.4F, 0.6F);
                 sl.sendParticles(ParticleTypes.CLOUD, pos.x, pos.y + 0.2, pos.z, 18, 1.5, 0.2, 1.5, 0.08);
-
-                AABB box = new AABB(pos, pos).inflate(4.2, 2.0, 4.2);
-                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> en != player && en.isAlive())) {
-                    e.hurt(sl.damageSources().playerAttack(player), 4.0F * GuraSkillManager.getDamageMultiplier(player));
-                    e.setDeltaMovement(e.position().subtract(pos).normalize().scale(0.8).add(0, 0.45, 0));
-                    e.hurtMarked = true;
-                }
             }
         });
     }
 
-    /**
-     * Hien thi so sat thuong noi 3D (Damage Pop-up) cho nguoi so huu Gura Gura no Mi.
-     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDamage(LivingDamageEvent event) {
         if (event.isCanceled()) return;
@@ -140,8 +93,29 @@ public final class GuraCombatEvents {
 
         LivingEntity target = event.getEntity();
         if (!(target.level() instanceof ServerLevel sl)) return;
-        if (!MaguConfig.SHOW_DAMAGE_NUMBERS.get()) return;
 
+        // 1) Noi tai Unshakable Emperor: Neu nguoi so huu Gura mat > 20% max HP trong 1 hit -> Phan don Vet Nut!
+        if (target instanceof ServerPlayer victim && amount >= victim.getMaxHealth() * 0.20F) {
+            victim.getCapability(GuraDataProvider.GURA_DATA).ifPresent(data -> {
+                if (data.hasFruit() && data.getCdCounter() <= 0) {
+                    data.setCdCounter(100); // 5 giay cooldown chong spam
+                    Vec3 pos = victim.position().add(0, 1.1, 0);
+                    SpatialFractureEntity.spawn(sl, victim, pos.add(victim.getLookAngle().scale(1.5)), victim.getLookAngle(), 5.0F, 36, false, false);
+                    MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, pos.x, victim.getY() + 0.12, pos.z, 6.5F, 14), sl, pos, 64.0);
+                    AABB pushBox = new AABB(pos, pos).inflate(6.0, 3.5, 6.0);
+                    for (LivingEntity attacker : sl.getEntitiesOfClass(LivingEntity.class, pushBox,
+                            en -> en.isAlive() && !en.getUUID().equals(victim.getUUID()))) {
+                        Vec3 out = attacker.position().subtract(pos);
+                        if (out.lengthSqr() < 0.05) out = new Vec3(0.5, 0, 0.5);
+                        attacker.setDeltaMovement(out.normalize().scale(1.65).add(0, 0.6, 0));
+                        attacker.hurtMarked = true;
+                    }
+                }
+            });
+        }
+
+        // 2) Hien thi so dame noi 3D (Damage Pop-up) cho nguoi so huu Gura Gura
+        if (!MaguConfig.SHOW_DAMAGE_NUMBERS.get()) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker) || attacker == target) return;
 
         boolean hasGura = attacker.getCapability(GuraDataProvider.GURA_DATA)
@@ -149,14 +123,9 @@ public final class GuraCombatEvents {
                 .orElse(false);
         if (!hasGura) return;
 
-        int style;
-        if (amount >= 18.0F || event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)) {
-            style = MaguDamageNumberS2C.STYLE_CRITICAL_HAKI;
-        } else if (amount >= 8.0F) {
-            style = MaguDamageNumberS2C.STYLE_HEAVY;
-        } else {
-            style = MaguDamageNumberS2C.STYLE_NORMAL;
-        }
+        int style = (amount >= 18.0F || event.getSource().is(DamageTypeTags.BYPASSES_ARMOR))
+                ? MaguDamageNumberS2C.STYLE_CRITICAL_HAKI
+                : (amount >= 8.0F ? MaguDamageNumberS2C.STYLE_HEAVY : MaguDamageNumberS2C.STYLE_NORMAL);
 
         Vec3 popPos = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.85 + 0.15, target.getZ());
         MaguNetwork.sendNear(

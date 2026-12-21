@@ -35,24 +35,21 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Luong Song Chan Dong hinh non / vong ap luc tron dong tam (TUYET DOI KHONG hinh ngoi sao):
- *  - MODE_KAISHIN_TAP  (0): Song xung kich hinh non 20 block thoi bay co/hoa & hat vang
- *  - MODE_KAISHIN_HOLD (1): Dai Xung Kich 30 block (5 vong song tron noi duoi) xe ranh dut gay that + ban 18 manh da!
- *  - MODE_MEIDO_WAVE   (2): Luoi song chan dong boc set Haki den-do 22 block cho [G] Tenchi Meido
+ * Buc Tuong Song Xung Kich Phang (rong 9b, dai 26b) cho [Z] Kaishin & [M1] Finisher (KHONG hinh ngoi sao!).
+ * Cay lat mat dat thanh hem dut gay lom chom, don sach 100% co/hoa va ban 18 manh dia hinh xoay lon nhao.
  */
 public class GuraShockwaveEntity extends Entity {
-    public static final int MODE_KAISHIN_TAP = 0;
-    public static final int MODE_KAISHIN_HOLD = 1;
-    public static final int MODE_MEIDO_WAVE = 2;
+    public static final int MODE_M1_WAVE = 0;
+    public static final int MODE_KAISHIN_WALL = 1;
 
     private static final EntityDataAccessor<Integer> MODE =
             SynchedEntityData.defineId(GuraShockwaveEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Float> RADIUS =
+    private static final EntityDataAccessor<Float> WIDTH =
             SynchedEntityData.defineId(GuraShockwaveEntity.class, EntityDataSerializers.FLOAT);
 
     private UUID ownerUuid;
-    private float damage = 14.0F;
-    private int maxLife = 16;
+    private float damage = 18.0F;
+    private int maxLife = 14;
     private int lifeTicks = 0;
     private final Set<UUID> hitEntities = new HashSet<>();
 
@@ -62,11 +59,11 @@ public class GuraShockwaveEntity extends Entity {
     }
 
     public static GuraShockwaveEntity launch(ServerLevel sl, ServerPlayer owner, int mode, Vec3 start, Vec3 dir,
-                                             double speed, float radius, float damage, int maxLife) {
+                                             double speed, float width, float damage, int maxLife) {
         GuraShockwaveEntity e = new GuraShockwaveEntity(GuraEntities.GURA_SHOCKWAVE.get(), sl);
         e.ownerUuid = owner != null ? owner.getUUID() : null;
         e.setMode(mode);
-        e.setRadius(radius);
+        e.setWallWidth(width);
         e.damage = damage;
         e.maxLife = maxLife;
         e.setPos(start.x, start.y, start.z);
@@ -77,14 +74,14 @@ public class GuraShockwaveEntity extends Entity {
 
     @Override
     protected void defineSynchedData() {
-        this.entityData.define(MODE, MODE_KAISHIN_TAP);
-        this.entityData.define(RADIUS, 2.8F);
+        this.entityData.define(MODE, MODE_KAISHIN_WALL);
+        this.entityData.define(WIDTH, 9.0F);
     }
 
     public int getMode() { return this.entityData.get(MODE); }
     public void setMode(int m) { this.entityData.set(MODE, m); }
-    public float getRadius() { return this.entityData.get(RADIUS); }
-    public void setRadius(float r) { this.entityData.set(RADIUS, r); }
+    public float getWallWidth() { return this.entityData.get(WIDTH); }
+    public void setWallWidth(float w) { this.entityData.set(WIDTH, w); }
 
     @Override
     public void tick() {
@@ -97,53 +94,53 @@ public class GuraShockwaveEntity extends Entity {
 
         if (this.level() instanceof ServerLevel sl) {
             int m = getMode();
-            float rad = getRadius() * (0.75F + 0.55F * (lifeTicks / (float) Math.max(1, maxLife)));
+            float halfW = getWallWidth() * 0.5F;
             ServerPlayer owner = ownerUuid != null ? sl.getServer().getPlayerList().getPlayer(ownerUuid) : null;
             Vec3 dir = vel.lengthSqr() > 1e-5 ? vel.normalize() : new Vec3(0, 0, 1);
 
-            // Hat ap luc khong khi & tinh the vo
-            sl.sendParticles(ParticleTypes.CLOUD, next.x, next.y, next.z, m == MODE_KAISHIN_HOLD ? 10 : 5, rad * 0.45, rad * 0.35, rad * 0.45, 0.08);
-            sl.sendParticles(ParticleTypes.END_ROD, next.x, next.y, next.z, m == MODE_KAISHIN_HOLD ? 8 : 4, rad * 0.4, rad * 0.35, rad * 0.4, 0.05);
+            sl.sendParticles(ParticleTypes.CLOUD, next.x, next.y, next.z, m == MODE_KAISHIN_WALL ? 12 : 5, halfW * 0.65, 1.2, halfW * 0.65, 0.1);
+            sl.sendParticles(ParticleTypes.END_ROD, next.x, next.y, next.z, m == MODE_KAISHIN_WALL ? 8 : 3, halfW * 0.55, 1.0, halfW * 0.55, 0.05);
 
-            // Don sach co/hoa & xe ranh dut gay dia chat ben duoi duong di
-            BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(next.x, next.y + 2.0, next.z));
-            if (Math.abs(next.y - g.getY()) < 9) {
+            BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(next.x, next.y + 3.0, next.z));
+            if (Math.abs(next.y - g.getY()) < 10) {
                 Vec3 groundPos = new Vec3(next.x, g.getY() + 1.0, next.z);
-                if (m == MODE_KAISHIN_TAP) {
-                    VolcanicTerrainDestroyer.clearFoliageInRadius(sl, groundPos, rad + 1.5);
-                } else if (lifeTicks % 2 == 0) {
-                    double depth = (m == MODE_MEIDO_WAVE) ? 2.4 : 2.1;
-                    TectonicTerrainDestroyer.carveSeismicCrater(sl, groundPos, rad * 0.85, depth);
-                    BlockState bs = sl.getBlockState(g);
-                    if (!bs.blocksMotion()) bs = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
-                    for (int k = 0; k < 3; k++) {
-                        double a = this.random.nextDouble() * Math.PI * 2.0;
-                        Vec3 dv = new Vec3(Math.cos(a) * 0.42, 0.52 + this.random.nextDouble() * 0.38, Math.sin(a) * 0.42);
-                        MaguFakeDebrisEntity.spawnDebris(sl, groundPos.add(0, 0.3, 0), dv, bs, 0.72F + this.random.nextFloat() * 0.35F, 44);
+                if (m == MODE_M1_WAVE) {
+                    VolcanicTerrainDestroyer.clearFoliageInRadius(sl, groundPos, halfW + 1.2);
+                } else {
+                    // Cay hem dut gay lom chom rong 9 block + hat tung manh dia hinh!
+                    if (lifeTicks % 2 == 0) {
+                        TectonicTerrainDestroyer.carveSeismicCrater(sl, groundPos, halfW * 0.92, 2.3);
+                        BlockState bs = sl.getBlockState(g);
+                        if (!bs.blocksMotion()) bs = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+                        for (int k = 0; k < 3; k++) {
+                            double a = this.random.nextDouble() * Math.PI * 2.0;
+                            Vec3 dv = new Vec3(Math.cos(a) * 0.45, 0.58 + this.random.nextDouble() * 0.42, Math.sin(a) * 0.45);
+                            MaguFakeDebrisEntity.spawnDebris(sl, groundPos.add((this.random.nextDouble() - 0.5) * halfW, 0.4, (this.random.nextDouble() - 0.5) * halfW),
+                                    dv, bs, 0.78F + this.random.nextFloat() * 0.35F, 48);
+                        }
                     }
                 }
             }
 
-            // Gay sat thuong & hat vang toan bo ke dich trung luong xung kich (tru casterUuid)
-            AABB box = new AABB(next, next).inflate(rad);
+            AABB box = new AABB(next.x - halfW, next.y - 3.5, next.z - halfW,
+                    next.x + halfW, next.y + 4.0, next.z + halfW);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                     en -> en.isAlive() && !en.getUUID().equals(ownerUuid) && !hitEntities.contains(en.getUUID()))) {
                 hitEntities.add(e.getUUID());
                 if (owner != null) {
-                    boolean armorPierce = (m == MODE_MEIDO_WAVE) || (m == MODE_KAISHIN_HOLD);
-                    GuraSkillManager.applyGuraDamage(sl, owner, e, damage, armorPierce, m == MODE_KAISHIN_HOLD ? 9.0F : 6.0F);
+                    GuraSkillManager.applyGuraDamage(sl, owner, e, damage, m == MODE_KAISHIN_WALL);
                 } else {
                     e.hurt(sl.damageSources().magic(), damage);
                 }
-                double kb = (m == MODE_KAISHIN_HOLD) ? 2.1 : 1.55;
+                double kb = (m == MODE_KAISHIN_WALL) ? 2.25 : 1.5;
                 e.setDeltaMovement(dir.scale(kb).add(0, 0.65, 0));
                 e.hurtMarked = true;
             }
 
             if (lifeTicks >= maxLife) {
-                if (m == MODE_KAISHIN_HOLD) {
-                    MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, next.x, g.getY() + 1.1, next.z, 7.5F, 18), sl, next, 96.0);
-                    sl.playSound(null, next.x, next.y, next.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.8F, 0.6F);
+                if (m == MODE_KAISHIN_WALL) {
+                    MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, next.x, g.getY() + 1.1, next.z, 8.0F, 16), sl, next, 96.0);
+                    sl.playSound(null, next.x, next.y, next.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.8F, 0.52F);
                 }
                 this.discard();
             }
@@ -154,7 +151,7 @@ public class GuraShockwaveEntity extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (tag.hasUUID("Owner")) ownerUuid = tag.getUUID("Owner");
         setMode(tag.getInt("Mode"));
-        setRadius(tag.getFloat("Radius"));
+        setWallWidth(tag.getFloat("Width"));
         damage = tag.getFloat("Dmg");
         maxLife = tag.getInt("MaxLife");
         lifeTicks = tag.getInt("Life");
@@ -164,7 +161,7 @@ public class GuraShockwaveEntity extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
         tag.putInt("Mode", getMode());
-        tag.putFloat("Radius", getRadius());
+        tag.putFloat("Width", getWallWidth());
         tag.putFloat("Dmg", damage);
         tag.putInt("MaxLife", maxLife);
         tag.putInt("Life", lifeTicks);

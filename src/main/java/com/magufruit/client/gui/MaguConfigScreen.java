@@ -140,7 +140,7 @@ public class MaguConfigScreen extends Screen {
             addQuickBtn(panelLeft + 222, qy1, bw, "Go Trai (Clear)", QuickFruitActionC2S.ACT_CLEAR_ALL);
 
             addQuickBtn(panelLeft + 14, qy2, bw, "Lay Gura + Dao", QuickFruitActionC2S.ACT_GIVE_GURA);
-            addQuickBtn(panelLeft + 118, qy2, bw, "100% Ap Suat", QuickFruitActionC2S.ACT_FULL_PRESSURE);
+            addQuickBtn(panelLeft + 118, qy2, bw, "Reset CD Gura", QuickFruitActionC2S.ACT_RESET_GURA_CD);
             addQuickBtn(panelLeft + 222, qy2, bw, "Murakumogiri", QuickFruitActionC2S.ACT_GIVE_MURAKUMOGIRI);
         }
 

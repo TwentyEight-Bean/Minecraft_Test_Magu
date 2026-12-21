@@ -8,18 +8,16 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/**
- * Goi tin kich hoat VFX 3D tuc thi cho Gura Gura no Mi (tuyet doi khong import class client).
- */
 public class GuraEffectS2C {
-    public static final int FX_QUAKE_RING = 1;       // Vong song ap luc tron dong tam trang-xanh lo (KHONG hinh ngoi sao!)
-    public static final int FX_GLASS_SHATTER = 2;    // Hang chuc manh kinh 3D vo tung xoay bay
-    public static final int FX_CONQUEROR_HAKI = 3;   // No Haki Ba Vuong 2-pass tuong phan cuc gat + Impact Frame
-    public static final int FX_WORLD_TILT = 4;       // Nghieng Camera (Roll +-14 do) + Bau troi ran nut cho [R] Shima Yurashi
-    public static final int FX_SHATTERED_SKY = 5;    // Duy tri vet ran khong gian tren bau troi
-    public static final int FX_BLADE_ARC = 6;        // Vet chem Dai Dao Murakumogiri trang-xanh lo
-    public static final int FX_CAMERA_SHAKE = 7;     // Rung camera co tinh he so config %
-    public static final int FX_WATER_COLLISION = 8;  // Cot nuoc & bot trang 20 block khi 2 song than dap nhau [V]
+    public static final int FX_QUAKE_RING = 1;       // Vong song ap luc tron dong tam (KHONG hinh ngoi sao!)
+    public static final int FX_VORONOI_SHATTER = 2;  // Pass 4: 24 mang da giac Voronoi 3D vo tung quay tron!
+    public static final int FX_CONQUEROR_HAKI = 3;   // No Haki Ba Vuong 2-pass den dac + do mau + 3 vong song tron + Impact Frame
+    public static final int FX_WORLD_TILT = 4;       // Nghieng Camera +20 -> -20 do cho [R] Shima Yurashi
+    public static final int FX_SKY_VORONOI_WEB = 5;  // Mang nhen khong gian 34 block phu vom troi (nghieng theo the gioi!)
+    public static final int FX_BLADE_ARC = 6;        // Vet chem Dai Dao Murakumogiri trang-den be cong khong khi
+    public static final int FX_CAMERA_SHAKE = 7;     // Rung camera / micro-hitstop
+    public static final int FX_WATER_COLLISION = 8;  // Cot nuoc 22 block khi 2 Dai Song Than dap vao nhau [V]
+    public static final int FX_SKY_RAIN_SHARDS = 9;  // Mua hang tram mang da giac Voronoi roi tu bau troi khi [R] vo tan!
 
     public final int effectType;
     public final double x, y, z;

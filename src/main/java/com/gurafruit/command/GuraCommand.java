@@ -7,7 +7,6 @@ import com.gurafruit.registry.GuraItems;
 import com.magufruit.config.MaguConfig;
 import com.magufruit.network.QuickFruitActionC2S;
 import com.magufruit.network.RequestOpenConfigC2S;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -21,11 +20,11 @@ import java.util.Locale;
 
 /**
  * Bo lenh /gura & /fruit:
- *  - /gura give        : Nhan Trai Gura Gura + Dai Dao Murakumogiri & kich hoat nang luc ngay
- *  - /gura weapon      : Trieu hoi Dai Dao Murakumogiri vao tui
- *  - /gura clear       : Go bo nang luc sach se
- *  - /gura pressure 100: Dat 100% Ap Suat Dia Chan
- *  - /gura gui | /fruit menu : Mo Bang Dieu Khien thong nhat (Magu + Gura)
+ *  - /gura give           : Nhan Trai Gura Gura + Dai Dao 3D Murakumogiri & kich hoat ngay
+ *  - /gura weapon         : Trieu hoi Dai Dao Murakumogiri
+ *  - /gura cooldown reset : Reset sach hoi chieu & hoi day 3 tich tru [F] de test Ultimate [R]
+ *  - /gura clear          : Go bo nang luc sach se
+ *  - /gura gui | /fruit menu : Mo Bang Dieu Khien Thong Nhat
  *  - /gura config destruction <off|light|normal|brutal>
  */
 public final class GuraCommand {
@@ -78,21 +77,18 @@ public final class GuraCommand {
                                             .withStyle(ChatFormatting.YELLOW), false);
                             return 1;
                         }))
-                        .then(Commands.literal("pressure")
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0, 100))
-                                        .executes(ctx -> {
-                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                            int val = IntegerArgumentType.getInteger(ctx, "amount");
-                                            player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
-                                                d.setSeismicPressure(val);
-                                                d.setCombatIdleTicks(0);
-                                                GuraCapabilityEvents.syncToAll(player);
-                                            });
-                                            ctx.getSource().sendSuccess(() ->
-                                                    Component.literal("[Gura Gura no Mi] Seismic Pressure = " + val + "%!")
-                                                            .withStyle(ChatFormatting.AQUA), false);
-                                            return 1;
-                                        })))
+                        .then(Commands.literal("cooldown")
+                                .then(Commands.literal("reset").executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
+                                        d.resetAllCooldowns();
+                                        GuraCapabilityEvents.syncToAll(player);
+                                    });
+                                    ctx.getSource().sendSuccess(() ->
+                                            Component.literal("[Gura Gura no Mi] Da reset toan bo hoi chieu & hoi day 3 tich tru [F]!")
+                                                    .withStyle(ChatFormatting.AQUA), false);
+                                    return 1;
+                                })))
                         .then(Commands.literal("config")
                                 .requires(src -> src.hasPermission(2))
                                 .then(Commands.literal("destruction")

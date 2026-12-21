@@ -4,7 +4,6 @@ import com.gurafruit.capability.GuraCapabilityEvents;
 import com.gurafruit.capability.GuraDataProvider;
 import com.gurafruit.item.GuraFruitItem;
 import com.gurafruit.registry.GuraItems;
-import com.gurafruit.skill.GuraSkillManager;
 import com.magufruit.capability.MaguCapabilityEvents;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.registry.MaguItems;
@@ -18,17 +17,12 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/**
- * Nut thao tac nhanh trong Bang Dieu Khien [K] (chi cho OP/Singleplayer):
- *  0 = Give Magu | 1 = Fill 100% Core Heat | 2 = Give Gura + Murakumogiri
- *  3 = Summon Murakumogiri | 4 = Fill 100% Pressure | 5 = Clear Fruit
- */
 public class QuickFruitActionC2S {
     public static final int ACT_GIVE_MAGU = 0;
     public static final int ACT_FULL_HEAT = 1;
     public static final int ACT_GIVE_GURA = 2;
     public static final int ACT_GIVE_MURAKUMOGIRI = 3;
-    public static final int ACT_FULL_PRESSURE = 4;
+    public static final int ACT_RESET_GURA_CD = 4;
     public static final int ACT_CLEAR_ALL = 5;
 
     private final int action;
@@ -83,13 +77,12 @@ public class QuickFruitActionC2S {
                         player.getInventory().add(new ItemStack(GuraItems.MURAKUMOGIRI.get()));
                         player.displayClientMessage(Component.literal("[Gura] Da trieu hoi Dai Dao Murakumogiri!").withStyle(ChatFormatting.GOLD), false);
                     }
-                    case ACT_FULL_PRESSURE -> {
+                    case ACT_RESET_GURA_CD -> {
                         player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
-                            d.setSeismicPressure(100.0F);
-                            d.setCombatIdleTicks(0);
+                            d.resetAllCooldowns();
                             GuraCapabilityEvents.syncToAll(player);
                         });
-                        player.displayClientMessage(Component.literal("[Gura] Seismic Pressure = 100%!").withStyle(ChatFormatting.AQUA), false);
+                        player.displayClientMessage(Component.literal("[Gura] Da reset toan bo hoi chieu & hoi 3 tich tru [F]!").withStyle(ChatFormatting.AQUA), false);
                     }
                     case ACT_CLEAR_ALL -> {
                         clearMagu(player);
@@ -115,9 +108,8 @@ public class QuickFruitActionC2S {
 
     public static void clearGura(ServerPlayer player) {
         player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
-            GuraSkillManager.stopTremorSurge(player, d, false);
             d.setHasFruit(false);
-            d.setSeismicPressure(0.0F);
+            d.resetAllCooldowns();
             d.resetTransientStates();
             GuraCapabilityEvents.syncToAll(player);
         });

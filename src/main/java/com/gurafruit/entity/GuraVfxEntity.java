@@ -1,10 +1,8 @@
 package com.gurafruit.entity;
 
-import com.gurafruit.network.GuraEffectS2C;
 import com.gurafruit.registry.GuraEntities;
 import com.gurafruit.skill.GuraSkillManager;
 import com.gurafruit.skill.TectonicTerrainDestroyer;
-import com.magufruit.network.MaguNetwork;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -27,23 +25,17 @@ import net.minecraftforge.network.NetworkHooks;
 import java.util.UUID;
 
 /**
- * Thuc the VFX 3D da nang cho Gura Gura no Mi:
- *  - TYPE_AIR_CRACK      (0): Tam Vet Nut Khong Gian 3D (AirCrackPlaneMesh) rung sang 1.6-2.1s roi vo thanh manh kinh!
- *  - TYPE_FRACTURE_DOME  (1): Vom Kinh Nut Khong Gian 3D (SpatialFractureDomeMesh)
- *  - TYPE_TSUNAMI_WAVE   (2): Song Than 3D Khong Lo (cao 14b, rong 18b) lao vao tam cuon troi ke dich!
- *  - TYPE_QUAKE_PILLAR   (3): Cot Chan Dong Trang-Xanh Lo
- *  - TYPE_TECTONIC_RIFT  (4): Ranh Dut Gay Phat Sang Duoi Dat
- *  - TYPE_SKY_SLASH      (5): Vet Rach Che May Tren Bau Troi ([G] Tenchi Meido)
- *  - TYPE_AIR_HOP_CRACK  (6): Tam Kinh Nut Nam Ngang Duoi Chan Khi Dap Khong ([F])
+ * Thuc the VFX 3D chuyen biet cho Gura Rework:
+ *  - TYPE_TSUNAMI_WAVE (0): Song Than 3D Khong Lo (cao 15b, rong 21b) cuon gom ke dich ([V])
+ *  - TYPE_QUAKE_PILLAR (1): Cot Song Ap Luc Tron Dung Thang ([C] Clamp & [V] Collision)
+ *  - TYPE_TECTONIC_RIFT (2): Khe Dut Gay Phat Sang ([G] & [R])
+ *  - TYPE_SKY_SLASH    (3): Vet Rach Che Doi Bau Troi ([G] Heaven-Splitting Clash)
  */
 public class GuraVfxEntity extends Entity {
-    public static final int TYPE_AIR_CRACK = 0;
-    public static final int TYPE_FRACTURE_DOME = 1;
-    public static final int TYPE_TSUNAMI_WAVE = 2;
-    public static final int TYPE_QUAKE_PILLAR = 3;
-    public static final int TYPE_TECTONIC_RIFT = 4;
-    public static final int TYPE_SKY_SLASH = 5;
-    public static final int TYPE_AIR_HOP_CRACK = 6;
+    public static final int TYPE_TSUNAMI_WAVE = 0;
+    public static final int TYPE_QUAKE_PILLAR = 1;
+    public static final int TYPE_TECTONIC_RIFT = 2;
+    public static final int TYPE_SKY_SLASH = 3;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(GuraVfxEntity.class, EntityDataSerializers.INT);
@@ -92,13 +84,13 @@ public class GuraVfxEntity extends Entity {
 
     @Override
     protected void defineSynchedData() {
-        this.entityData.define(VFX_TYPE, TYPE_AIR_CRACK);
+        this.entityData.define(VFX_TYPE, TYPE_QUAKE_PILLAR);
         this.entityData.define(DIR_X, 0.0F);
         this.entityData.define(DIR_Y, 0.0F);
         this.entityData.define(DIR_Z, 1.0F);
-        this.entityData.define(PARAM_A, 3.0F);
-        this.entityData.define(PARAM_B, 3.0F);
-        this.entityData.define(MAX_LIFE, 36);
+        this.entityData.define(PARAM_A, 6.0F);
+        this.entityData.define(PARAM_B, 14.0F);
+        this.entityData.define(MAX_LIFE, 40);
     }
 
     public int getVfxType() { return this.entityData.get(VFX_TYPE); }
@@ -117,10 +109,7 @@ public class GuraVfxEntity extends Entity {
     public void tick() {
         super.tick();
         ageTicks++;
-        int type = getVfxType();
-
-        // Song Than 3D khong lo di chuyen & cuon troi toan bo mob/nguoi choi ve tam hoi tu!
-        if (type == TYPE_TSUNAMI_WAVE) {
+        if (getVfxType() == TYPE_TSUNAMI_WAVE) {
             Vec3 vel = this.getDeltaMovement();
             Vec3 next = this.position().add(vel);
             this.setPos(next.x, next.y, next.z);
@@ -131,65 +120,50 @@ public class GuraVfxEntity extends Entity {
                 Vec3 dir = getDir();
                 Vec3 side = new Vec3(-dir.z, 0, dir.x).normalize();
 
-                // Hat bot song, suong mu & giot nuoc day dac quanh dinh va chan song
-                for (int i = -3; i <= 3; i++) {
-                    Vec3 sprayPos = next.add(side.scale(i * (width * 0.14)));
-                    sl.sendParticles(ParticleTypes.SPLASH, sprayPos.x, sprayPos.y + 1.2, sprayPos.z, 5, 0.8, 1.2, 0.8, 0.25);
-                    sl.sendParticles(ParticleTypes.CLOUD, sprayPos.x, sprayPos.y + height * 0.85, sprayPos.z, 2, 0.9, 0.6, 0.9, 0.08);
+                for (int i = -4; i <= 4; i++) {
+                    Vec3 sp = next.add(side.scale(i * (width * 0.115)));
+                    sl.sendParticles(ParticleTypes.SPLASH, sp.x, sp.y + 1.4, sp.z, 5, 0.9, 1.3, 0.9, 0.28);
+                    sl.sendParticles(ParticleTypes.CLOUD, sp.x, sp.y + height * 0.85, sp.z, 2, 1.0, 0.7, 1.0, 0.08);
                     if (ageTicks % 2 == 0) {
-                        sl.sendParticles(ParticleTypes.BUBBLE_POP, sprayPos.x, sprayPos.y + 2.5, sprayPos.z, 3, 1.0, 1.5, 1.0, 0.12);
+                        sl.sendParticles(ParticleTypes.BUBBLE_POP, sp.x, sp.y + 2.8, sp.z, 3, 1.0, 1.6, 1.0, 0.12);
                     }
                 }
 
-                // Quet sach co, hoa, la cay, hang rao (khong do nuoc vinh vien)
                 if (ageTicks % 4 == 0) {
-                    TectonicTerrainDestroyer.sweepTsunamiPath(sl, next, width * 0.42);
+                    TectonicTerrainDestroyer.sweepTsunamiPath(sl, next, width * 0.44);
                 }
 
-                // Cuon troi & gom ep toan bo ke dich (tru casterUuid) ve phia truoc song
                 ServerPlayer owner = ownerUuid != null ? sl.getServer().getPlayerList().getPlayer(ownerUuid) : null;
-                float mult = owner != null ? GuraSkillManager.getDamageMultiplier(owner) : 1.0F;
-                double halfW = width * 0.52;
+                double halfW = width * 0.54;
                 AABB box = new AABB(next.x - halfW, next.y - 2.0, next.z - halfW,
                         next.x + halfW, next.y + height + 1.5, next.z + halfW);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                         en -> en.isAlive() && !en.getUUID().equals(ownerUuid))) {
-                    e.setDeltaMovement(dir.x * 0.72, Math.max(0.14, e.getDeltaMovement().y), dir.z * 0.72);
+                    e.setDeltaMovement(dir.x * 0.76, Math.max(0.16, e.getDeltaMovement().y), dir.z * 0.76);
                     e.hurtMarked = true;
                     e.fallDistance = 0;
                     if (ageTicks % 6 == 0) {
-                        e.invulnerableTime = 0;
                         if (owner != null) {
-                            GuraSkillManager.applyGuraDamage(sl, owner, e, 3.2F * mult, false, 1.8F);
+                            GuraSkillManager.applyGuraDamage(sl, owner, e, 3.4F, false);
                         } else {
-                            e.hurt(sl.damageSources().drown(), 3.2F);
+                            e.hurt(sl.damageSources().drown(), 3.4F);
                         }
                     }
                 }
 
                 if (ageTicks % 10 == 0) {
-                    sl.playSound(null, next.x, next.y + 4.0, next.z,
-                            SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 2.2F, 0.55F);
+                    sl.playSound(null, next.x, next.y + 5.0, next.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 2.4F, 0.52F);
                 }
             }
         }
-
         if (!this.level().isClientSide && ageTicks >= getMaxLife()) {
-            // Khi Tam Kinh Nut hoac Vom Kinh ket thuc -> vo tung thanh hang chuc manh kinh 3D xoay bay!
-            if ((type == TYPE_AIR_CRACK || type == TYPE_FRACTURE_DOME) && this.level() instanceof ServerLevel sl) {
-                MaguNetwork.sendNear(
-                        new GuraEffectS2C(GuraEffectS2C.FX_GLASS_SHATTER, getX(), getY(), getZ(), getParamA(), 24),
-                        sl, this.position(), 80.0
-                );
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.4F, 0.72F);
-            }
             this.discard();
         }
     }
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distSqr) {
-        return distSqr < 32400.0; // 180 block range for colossal tsunamis & sky fractures
+        return distSqr < 36100.0;
     }
 
     @Override

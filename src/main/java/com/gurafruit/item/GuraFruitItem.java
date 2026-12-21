@@ -64,6 +64,7 @@ public class GuraFruitItem extends Item {
 
         player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(data -> {
             data.setHasFruit(true);
+            data.resetAllCooldowns();
             data.resetTransientStates();
             GuraCapabilityEvents.syncToAll(player);
         });

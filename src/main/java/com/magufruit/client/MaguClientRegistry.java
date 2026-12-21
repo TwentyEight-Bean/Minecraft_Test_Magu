@@ -3,6 +3,8 @@ package com.magufruit.client;
 import com.gurafruit.client.hud.GuraHudOverlay;
 import com.gurafruit.client.render.GuraShockwaveRenderer;
 import com.gurafruit.client.render.GuraVfxRenderer;
+import com.gurafruit.client.render.SpatialFractureRenderer;
+import com.gurafruit.client.render.TectonicSlabRenderer;
 import com.gurafruit.registry.GuraEntities;
 import com.magufruit.MaguFruitMod;
 import com.magufruit.client.hud.MaguHudOverlay;
@@ -56,6 +58,8 @@ public final class MaguClientRegistry {
         event.registerEntityRenderer(MaguEntities.PUDDLE.get(), MaguPuddleRenderer::new);
         event.registerEntityRenderer(MaguEntities.VFX.get(), MaguVfxRenderer::new);
         // Gura Renderers
+        event.registerEntityRenderer(GuraEntities.SPATIAL_FRACTURE.get(), SpatialFractureRenderer::new);
+        event.registerEntityRenderer(GuraEntities.TECTONIC_SLAB.get(), TectonicSlabRenderer::new);
         event.registerEntityRenderer(GuraEntities.GURA_VFX.get(), GuraVfxRenderer::new);
         event.registerEntityRenderer(GuraEntities.GURA_SHOCKWAVE.get(), GuraShockwaveRenderer::new);
     }

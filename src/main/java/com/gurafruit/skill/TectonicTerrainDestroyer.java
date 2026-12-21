@@ -156,6 +156,101 @@ public final class TectonicTerrainDestroyer {
         }
     }
 
+
+    /**
+     * BIEN DANG DIA TANG THAT CHO ULTIMATE [R] SHIMA YURASHI — TILTING THE WORLD (Chuan Marineford!):
+     *  - Khong san bang phang! Chia doi vung ban kinh ~24 block doc theo truc nhin cua Caster:
+     *     + NUA BEN TRAI: DAY TROI CAO LEN 3-6 BLOCK thanh cac bac vach da vo go ghe + ban manh da!
+     *     + NUA BEN PHAI: DANH SUP SAU XUONG 3-5 BLOCK thanh khe vuc dut gay lom chom!
+     *  - Don sach 100% co/hoa, bao ve tuyet doi Bedrock/Portal va ruong/TileEntity theo Config.
+     */
+    public static void tiltTectonicWorld(ServerLevel sl, Vec3 center, Vec3 lookHoriz, double radius) {
+        VolcanicTerrainDestroyer.clearFoliageInRadius(sl, center, radius + 3.0);
+        if (!MaguConfig.isMapDestructionEnabled()) return;
+
+        double mult = Mth.clamp(MaguConfig.getEffectiveDestructionMultiplier(), 0.45, 1.45);
+        radius = Mth.clamp(radius * mult, 10.0, 26.0);
+
+        Vec3 fwd = new Vec3(lookHoriz.x, 0, lookHoriz.z);
+        if (fwd.lengthSqr() < 1e-5) fwd = new Vec3(0, 0, 1);
+        fwd = fwd.normalize();
+        // right = fwd x up -> sideDot < 0 la BEN TRAI (nang cao), sideDot > 0 la BEN PHAI (sup sau)!
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+
+        RandomSource rand = sl.random;
+        int rInt = Mth.ceil(radius + 1.0);
+        int cx = Mth.floor(center.x);
+        int cy = Mth.floor(center.y);
+        int cz = Mth.floor(center.z);
+
+        for (int dx = -rInt; dx <= rInt; dx++) {
+            for (int dz = -rInt; dz <= rInt; dz++) {
+                double dist = Math.sqrt(dx * dx + dz * dz);
+                double norm = dist / radius;
+                if (norm > 1.02) continue;
+
+                // Khoang cach co dau theo truc phai: am = Ben Trai (nang), duong = Ben Phai (sup)
+                double sideCoord = dx * right.x + dz * right.z;
+                double falloff = Math.max(0.0, 1.0 - norm * norm);
+                double jagged = (hashNoise(cx + dx, cz + dz) - 0.5) * 1.6;
+
+                BlockPos topSolid = findSolidSurfaceNear(sl, cx + dx, cy, cz + dz);
+                if (topSolid == null) continue;
+
+                // Don co/hoa/la tren dinh
+                for (int up = 1; up <= 5; up++) {
+                    BlockPos ab = topSolid.above(up);
+                    BlockState ast = sl.getBlockState(ab);
+                    if (VolcanicTerrainDestroyer.isSoftFoliage(ast) || ast.is(BlockTags.LEAVES)) {
+                        sl.setBlock(ab, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                }
+
+                // Khong thay doi truc 1.2 block ngay giua chan Caster de khong ket chan
+                if (Math.abs(sideCoord) < 1.35) {
+                    if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, topSolid, sl.getBlockState(topSolid))) {
+                        sl.setBlock(topSolid, Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState(), 3);
+                    }
+                    continue;
+                }
+
+                if (sideCoord < 0) {
+                    // --- NUA BEN TRAI: DAY TROI CAO LEN 3..6 BLOCK thanh bac vach da vo go ghe! ---
+                    double leftFrac = Math.min(1.0, Math.abs(sideCoord) / (radius * 0.65));
+                    int raise = Math.max(1, (int) Math.round((2.6 + leftFrac * 3.4) * falloff + jagged));
+                    raise = Math.min(6, raise);
+                    for (int h = 1; h <= raise; h++) {
+                        BlockPos upPos = topSolid.above(h);
+                        BlockState cur = sl.getBlockState(upPos);
+                        if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, upPos, cur)) {
+                            BlockState st = (h == raise)
+                                    ? pickArenaTectonicBlock(upPos.getX(), upPos.getZ(), norm, rand)
+                                    : (rand.nextBoolean() ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.BASALT.defaultBlockState());
+                            sl.setBlock(upPos, st, 3);
+                        }
+                    }
+                } else {
+                    // --- NUA BEN PHAI: DANH SUP SAU XUONG 3..5 BLOCK thanh khe vuc dut gay! ---
+                    double rightFrac = Math.min(1.0, sideCoord / (radius * 0.65));
+                    int drop = Math.max(1, (int) Math.round((2.4 + rightFrac * 2.8) * falloff + jagged));
+                    drop = Math.min(5, drop);
+                    BlockPos floorPos = topSolid;
+                    for (int d = 0; d < drop; d++) {
+                        BlockPos dp = topSolid.below(d);
+                        BlockState st = sl.getBlockState(dp);
+                        if (VolcanicTerrainDestroyer.isProtectedBlock(sl, dp, st)) break;
+                        sl.setBlock(dp, Blocks.AIR.defaultBlockState(), 3);
+                        floorPos = dp.below();
+                    }
+                    BlockState fs = sl.getBlockState(floorPos);
+                    if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, floorPos, fs) && fs.getFluidState().isEmpty()) {
+                        sl.setBlock(floorPos, pickSeismicRemnantBlock(floorPos.getX(), floorPos.getZ(), norm, rand), 3);
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Quet sach co, hoa, la cay, hang rao va bao mon lop dat mong cho [V] Dual Tsunami
      * (tuyet doi KHONG dat block nuoc nguon vinh vien gay ngap map!).
