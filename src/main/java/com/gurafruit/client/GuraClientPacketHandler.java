@@ -19,10 +19,12 @@ public final class GuraClientPacketHandler {
             d.setActiveFractureCount(m.activeFractureCount);
             d.setVaultCharges(m.vaultCharges);
             d.setVaultRechargeTicks(m.vaultRechargeTicks);
+            d.setVaultDashTicks(m.vaultDashTicks);
             d.setDiving(m.diving);
             d.setCdM1(m.cdM1); d.setCdZ(m.cdZ); d.setCdX(m.cdX);
             d.setCdC(m.cdC); d.setCdG(m.cdG); d.setCdV(m.cdV); d.setCdR(m.cdR);
             d.setM1Combo(m.m1Combo);
+            d.setM1AnimTicks(m.m1AnimTicks);
             d.setKaishinTicks(m.kaishinTicks);
             d.setRuptureAnimMode(m.ruptureAnimMode);
             d.setRuptureAnimTicks(m.ruptureAnimTicks);

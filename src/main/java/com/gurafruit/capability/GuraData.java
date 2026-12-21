@@ -8,10 +8,12 @@ public class GuraData implements IGuraData {
 
     private int vaultCharges = 3;
     private int vaultRechargeTicks = 0;
+    private int vaultDashTicks = 0;
+    private double vaultDirX, vaultDirY, vaultDirZ;
     private boolean diving = false;
 
     private int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdCounter;
-    private int m1Combo, m1ResetTicks;
+    private int m1Combo, m1ResetTicks, m1AnimTicks;
 
     private int kaishinTicks;
     private int ruptureAnimMode, ruptureAnimTicks;
@@ -39,6 +41,12 @@ public class GuraData implements IGuraData {
     @Override public void setVaultCharges(int charges) { this.vaultCharges = Math.max(0, Math.min(3, charges)); }
     @Override public int getVaultRechargeTicks() { return vaultRechargeTicks; }
     @Override public void setVaultRechargeTicks(int ticks) { this.vaultRechargeTicks = Math.max(0, ticks); }
+    @Override public int getVaultDashTicks() { return vaultDashTicks; }
+    @Override public void setVaultDashTicks(int ticks) { this.vaultDashTicks = Math.max(0, ticks); }
+    @Override public double getVaultDirX() { return vaultDirX; }
+    @Override public double getVaultDirY() { return vaultDirY; }
+    @Override public double getVaultDirZ() { return vaultDirZ; }
+    @Override public void setVaultDir(double x, double y, double z) { this.vaultDirX = x; this.vaultDirY = y; this.vaultDirZ = z; }
     @Override public boolean isDiving() { return diving; }
     @Override public void setDiving(boolean d) { this.diving = d; }
 
@@ -63,6 +71,8 @@ public class GuraData implements IGuraData {
     @Override public void setM1Combo(int step) { this.m1Combo = step; }
     @Override public int getM1ResetTicks() { return m1ResetTicks; }
     @Override public void setM1ResetTicks(int t) { this.m1ResetTicks = Math.max(0, t); }
+    @Override public int getM1AnimTicks() { return m1AnimTicks; }
+    @Override public void setM1AnimTicks(int t) { this.m1AnimTicks = Math.max(0, t); }
 
     @Override public int getKaishinTicks() { return kaishinTicks; }
     @Override public void setKaishinTicks(int t) { this.kaishinTicks = Math.max(0, t); }
@@ -130,7 +140,9 @@ public class GuraData implements IGuraData {
     @Override
     public void resetTransientStates() {
         activeFractureCount = 0;
+        vaultDashTicks = 0;
         diving = false;
+        m1AnimTicks = 0;
         kaishinTicks = 0;
         ruptureAnimMode = 0; ruptureAnimTicks = 0;
         clampPhase = 0; clampTicks = 0;
@@ -146,11 +158,13 @@ public class GuraData implements IGuraData {
         this.activeFractureCount = o.getActiveFractureCount();
         this.vaultCharges = o.getVaultCharges();
         this.vaultRechargeTicks = o.getVaultRechargeTicks();
+        this.vaultDashTicks = o.getVaultDashTicks();
+        this.vaultDirX = o.getVaultDirX(); this.vaultDirY = o.getVaultDirY(); this.vaultDirZ = o.getVaultDirZ();
         this.diving = o.isDiving();
         this.cdM1 = o.getCdM1(); this.cdZ = o.getCdZ(); this.cdX = o.getCdX();
         this.cdC = o.getCdC(); this.cdG = o.getCdG(); this.cdV = o.getCdV();
         this.cdR = o.getCdR(); this.cdCounter = o.getCdCounter();
-        this.m1Combo = o.getM1Combo(); this.m1ResetTicks = o.getM1ResetTicks();
+        this.m1Combo = o.getM1Combo(); this.m1ResetTicks = o.getM1ResetTicks(); this.m1AnimTicks = o.getM1AnimTicks();
         this.kaishinTicks = o.getKaishinTicks();
         this.ruptureAnimMode = o.getRuptureAnimMode(); this.ruptureAnimTicks = o.getRuptureAnimTicks();
         this.clampPhase = o.getClampPhase(); this.clampTicks = o.getClampTicks();

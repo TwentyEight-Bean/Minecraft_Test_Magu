@@ -10,11 +10,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * Quan ly trang thai VFX Gura Rework phia Client:
- *  - Camera World Tilt (+20 -> -20 do) cho [R] Shima Yurashi
- *  - Danh sach GuraBurst (Voronoi Shatter, Sky Voronoi Web, Sky Rain Shards, 2-Pass Haki, Smooth Rings, Tsunami Collision)
- */
 public final class GuraClientVfxState {
     public static float worldTiltMaxDeg = 0.0F;
     public static int worldTiltTicks = 0;
@@ -43,17 +38,26 @@ public final class GuraClientVfxState {
         }
     }
 
-    /** Tinh goc nghieng the gioi hien tai (+20 -> -20 do muot ma). */
     public static float getCurrentWorldTiltDeg() {
         if (worldTiltTicks <= 0 || worldTiltTotal <= 0) return 0.0F;
         float p = 1.0F - (worldTiltTicks / (float) worldTiltTotal);
-        // Song sin 2 nhip (+20 -> -20 -> 0) tao cam giac be nghieng dao Marineford!
         float env = Mth.sin(p * (float) Math.PI);
         return Mth.sin(p * (float) (Math.PI * 2.0)) * worldTiltMaxDeg * (0.45F + 0.55F * env);
     }
 
     public static void handleEffect(int type, double x, double y, double z, float intensity, int durationTicks, float yaw) {
         Minecraft mc = Minecraft.getInstance();
+
+        // Ap dung luc day truc tiep cho LocalPlayer ([F] Tectonic Vault, Dive & [R] Sky Leap) -> 0ms lag, khong bi ma sat triet tieu!
+        if (type == GuraEffectS2C.FX_PLAYER_IMPULSE) {
+            if (mc.player != null) {
+                mc.player.setOnGround(false);
+                mc.player.setDeltaMovement(x, y, z);
+                mc.player.hasImpulse = true;
+            }
+            return;
+        }
+
         Vec3 pos = new Vec3(x, y, z);
         double dist = mc.player != null ? mc.player.position().distanceTo(pos) : 0.0;
         float falloff = (float) Math.max(0.0, 1.0 - dist / 90.0);
@@ -68,7 +72,7 @@ public final class GuraClientVfxState {
                 ACTIVE_BURSTS.add(new GuraBurst(type, pos, intensity, durationTicks, yaw));
             }
             case GuraEffectS2C.FX_WORLD_TILT -> {
-                if (dist < 42.0) {
+                if (dist < 48.0) {
                     worldTiltMaxDeg = intensity;
                     worldTiltTicks = Math.max(1, durationTicks);
                     worldTiltTotal = worldTiltTicks;

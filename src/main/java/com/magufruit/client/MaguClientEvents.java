@@ -60,6 +60,13 @@ public final class MaguClientEvents {
         boolean hasMagu = mc.player.getCapability(MaguDataProvider.MAGU_DATA).map(IMaguData::hasFruit).orElse(false);
         boolean hasGura = mc.player.getCapability(GuraDataProvider.GURA_DATA).map(IGuraData::hasFruit).orElse(false);
 
+        // Chong xung dot phim [F] voi Swap Offhand cua vanilla (khong bao gio doi Murakumogiri sang tay trai khi bam F!)
+        if (hasMagu || hasGura) {
+            while (mc.options.keySwapOffhand.consumeClick()) {
+                // Bo qua swap offhand khi dang su dung Trai Ac Quy
+            }
+        }
+
         if (hasMagu) {
             boolean zDown = MaguClientRegistry.KEY_Z.isDown();
             if (zDown && !prevMaguZ) MaguNetwork.sendToServer(new MaguInputC2S(MaguInputC2S.ACTION_Z_PRESS));
@@ -120,7 +127,7 @@ public final class MaguClientEvents {
         boolean maguLock = player.getCapability(MaguDataProvider.MAGU_DATA)
                 .map(d -> d.hasFruit() && d.getDomainCastTicks() > 0).orElse(false);
         boolean guraLock = player.getCapability(GuraDataProvider.GURA_DATA)
-                .map(d -> d.hasFruit() && d.getShimaPhase() == 1).orElse(false);
+                .map(d -> d.hasFruit() && d.getShimaPhase() >= 1 && d.getShimaPhase() <= 3).orElse(false);
         if (maguLock || guraLock) {
             event.getInput().forwardImpulse = 0.0F;
             event.getInput().leftImpulse = 0.0F;
@@ -178,9 +185,11 @@ public final class MaguClientEvents {
         });
         mc.player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(g -> {
             if (!g.hasFruit()) return;
-            if (g.getShimaPhase() == 1) event.setFOV(event.getFOV() - 10.0);
-            else if (g.getShimaPhase() == 2) event.setFOV(event.getFOV() + 15.0);
-            else if (g.isDiving()) event.setFOV(event.getFOV() + 16.0);
+            if (g.getShimaPhase() == 1) event.setFOV(event.getFOV() + 12.0);
+            else if (g.getShimaPhase() == 2) event.setFOV(event.getFOV() - 8.0);
+            else if (g.getShimaPhase() == 3) event.setFOV(event.getFOV() + 16.0);
+            else if (g.getVaultDashTicks() > 0) event.setFOV(event.getFOV() + 13.0);
+            else if (g.isDiving()) event.setFOV(event.getFOV() + 17.0);
         });
     }
 
@@ -299,16 +308,16 @@ public final class MaguClientEvents {
                     MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, weaponPos.add(0, 0.95, 0), time * 1.4F);
                 }
 
-                // [R] Shima Yurashi Pha 1 & 2: 2 Bong Chan Dong tren 2 ban tay tum keo khong gian + Haki den-do!
-                if (g.getShimaPhase() == 1 || g.getShimaPhase() == 2) {
+                // [R] Shima Yurashi Pha 2 & 3 (tren khong trung): 2 Bong Chan Dong tren 2 ban tay tum keo bau troi + Haki den-do!
+                if (g.getShimaPhase() == 2 || g.getShimaPhase() == 3) {
                     for (int s = -1; s <= 1; s += 2) {
-                        double dy = (g.getShimaPhase() == 2) ? (s < 0 ? 2.15 : 0.75) : 1.40;
-                        Vec3 grip = pPos.add(finalRight.scale(s * 1.25)).add(0, dy, 0);
+                        double dy = (g.getShimaPhase() == 3) ? (s < 0 ? 2.25 : 0.70) : 1.42;
+                        Vec3 grip = pPos.add(finalRight.scale(s * 1.32)).add(0, dy, 0);
                         ps.pushPose(); ps.translate(grip.x, grip.y, grip.z);
-                        GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.78F, time * 1.6F, 0.98F);
+                        GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.82F, time * 1.6F, 0.98F);
                         ps.popPose();
                     }
-                    if (g.getShimaPhase() == 1) {
+                    if (g.getShimaPhase() == 2) {
                         MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, pPos.add(0, 1.35, 0), time * 1.5F);
                     }
                 }

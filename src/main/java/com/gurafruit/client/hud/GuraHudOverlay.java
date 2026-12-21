@@ -87,16 +87,24 @@ public final class GuraHudOverlay {
                     data.getTsunamiTicks() > 0 ? data.getTsunamiTicks() / 84.0F : 0F);
 
             int sp = data.getShimaPhase();
-            String rLabel = sp == 1 ? "GRABBING SPACE!" : (sp == 2 ? "TILTING WORLD!" : (sp == 3 ? "SHATTERING!" : "Shima Yurashi"));
+            String rLabel = switch (sp) {
+                case 1 -> "SKYWARD LEAP!";
+                case 2 -> "GRABBING SKY!";
+                case 3 -> "TILTING WORLD!";
+                case 4 -> "SHATTERING!";
+                default -> "Shima Yurashi";
+            };
             drawRow(gg, mc, startX, startY + 100, panelW, rowH, "R", rLabel,
                     data.getCdR(), GuraSkillManager.CD_R,
-                    sp > 0 ? Math.min(1F, data.getShimaTicks() / (float) GuraSkillManager.SHIMA_P3_TICKS) : 0F);
+                    sp > 0 ? Math.min(1F, data.getShimaTicks() / (float) GuraSkillManager.SHIMA_END_TICKS) : 0F);
 
+            String fLabel = data.isDiving() ? "EARTHSPLITTER!"
+                    : (data.getVaultDashTicks() > 0 ? "VAULTING!" : "Tectonic Vault (" + charges + "/3)");
             drawRow(gg, mc, startX, startY + 120, panelW, rowH, "F",
-                    data.isDiving() ? "EARTHSPLITTER!" : "Tectonic Vault (" + charges + "/3)",
+                    fLabel,
                     charges > 0 ? 0 : (GuraSkillManager.VAULT_RECHARGE_TICKS - data.getVaultRechargeTicks()),
                     GuraSkillManager.VAULT_RECHARGE_TICKS,
-                    data.isDiving() ? 1F : 0F);
+                    (data.isDiving() || data.getVaultDashTicks() > 0) ? 1F : 0F);
 
             // Noi tai Unshakable Emperor
             int saY = startY + 142;

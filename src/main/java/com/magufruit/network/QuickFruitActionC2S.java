@@ -107,6 +107,7 @@ public class QuickFruitActionC2S {
     }
 
     public static void clearGura(ServerPlayer player) {
+        player.setNoGravity(false);
         player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
             d.setHasFruit(false);
             d.resetAllCooldowns();

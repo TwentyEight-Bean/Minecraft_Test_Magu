@@ -10,14 +10,15 @@ import java.util.function.Supplier;
 
 public class GuraEffectS2C {
     public static final int FX_QUAKE_RING = 1;       // Vong song ap luc tron dong tam (KHONG hinh ngoi sao!)
-    public static final int FX_VORONOI_SHATTER = 2;  // Pass 4: 24 mang da giac Voronoi 3D vo tung quay tron!
-    public static final int FX_CONQUEROR_HAKI = 3;   // No Haki Ba Vuong 2-pass den dac + do mau + 3 vong song tron + Impact Frame
+    public static final int FX_VORONOI_SHATTER = 2;  // Pass 4: 28 lang kinh Voronoi 3D vo tung quay tron!
+    public static final int FX_CONQUEROR_HAKI = 3;   // No Haki Ba Vuong 2-pass den dac + do mau + 4 vong song tron + Impact Frame
     public static final int FX_WORLD_TILT = 4;       // Nghieng Camera +20 -> -20 do cho [R] Shima Yurashi
-    public static final int FX_SKY_VORONOI_WEB = 5;  // Mang nhen khong gian 34 block phu vom troi (nghieng theo the gioi!)
-    public static final int FX_BLADE_ARC = 6;        // Vet chem Dai Dao Murakumogiri trang-den be cong khong khi
+    public static final int FX_SKY_VORONOI_WEB = 5;  // Mang nhen khong gian 36 block phu vom troi
+    public static final int FX_BLADE_ARC = 6;        // Vet chem Dai Dao Murakumogiri trang-den
     public static final int FX_CAMERA_SHAKE = 7;     // Rung camera / micro-hitstop
     public static final int FX_WATER_COLLISION = 8;  // Cot nuoc 22 block khi 2 Dai Song Than dap vao nhau [V]
-    public static final int FX_SKY_RAIN_SHARDS = 9;  // Mua hang tram mang da giac Voronoi roi tu bau troi khi [R] vo tan!
+    public static final int FX_SKY_RAIN_SHARDS = 9;  // Mua 90+ lang kinh Voronoi 3D roi tu bau troi khi [R] vo tan!
+    public static final int FX_PLAYER_IMPULSE = 10;  // Dong bo luc day truc tiep cho Client LocalPlayer ([F] Vault & Dive & [R] Sky Leap!)
 
     public final int effectType;
     public final double x, y, z;
