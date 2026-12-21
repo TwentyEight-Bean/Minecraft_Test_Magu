@@ -8,10 +8,6 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/**
- * Server -> Client: Mo man hinh Bang Dieu Khien Magu voi gia tri dong bo chinh xac tu Server.
- * Khong import bat ky class client nao de an toan tuyet doi tren Dedicated Server.
- */
 public class OpenConfigGuiS2C {
     public final float damageMultiplier;
     public final float cooldownMultiplier;
@@ -19,16 +15,19 @@ public class OpenConfigGuiS2C {
     public final boolean mapDestruction;
     public final float destructionScale;
     public final boolean realFire;
+    public final boolean showDamageNumbers;
     public final boolean canEdit;
 
     public OpenConfigGuiS2C(float damageMultiplier, float cooldownMultiplier, float heatGainMultiplier,
-                            boolean mapDestruction, float destructionScale, boolean realFire, boolean canEdit) {
+                            boolean mapDestruction, float destructionScale, boolean realFire,
+                            boolean showDamageNumbers, boolean canEdit) {
         this.damageMultiplier = damageMultiplier;
         this.cooldownMultiplier = cooldownMultiplier;
         this.heatGainMultiplier = heatGainMultiplier;
         this.mapDestruction = mapDestruction;
         this.destructionScale = destructionScale;
         this.realFire = realFire;
+        this.showDamageNumbers = showDamageNumbers;
         this.canEdit = canEdit;
     }
 
@@ -39,6 +38,7 @@ public class OpenConfigGuiS2C {
         buf.writeBoolean(m.mapDestruction);
         buf.writeFloat(m.destructionScale);
         buf.writeBoolean(m.realFire);
+        buf.writeBoolean(m.showDamageNumbers);
         buf.writeBoolean(m.canEdit);
     }
 
@@ -49,6 +49,7 @@ public class OpenConfigGuiS2C {
                 buf.readFloat(),
                 buf.readBoolean(),
                 buf.readFloat(),
+                buf.readBoolean(),
                 buf.readBoolean(),
                 buf.readBoolean()
         );

@@ -95,6 +95,24 @@ public final class MaguHudOverlay {
             int rW = rReady ? panelW : (int) (panelW * (1.0F - data.getCdReflex() / (float) MaguCombatEvents.REFLEX_COOLDOWN));
             gg.fill(startX, refY, startX + rW, refY + 11, rReady ? 0xCCFF4500 : 0x88552218);
             gg.drawString(mc.font, rReady ? "Logia Reflex: READY" : "Logia Reflex: Recharging", startX + 6, refY + 2, 0xFFFFFFFF, true);
+
+            // Bang Tong Dame Combo (tu dong hien khi dang gay sat thuong va bien mat sau 3.5s)
+            if (MaguClientVfxState.comboResetTicks > 0 && MaguClientVfxState.comboDamageTotal > 0.1F) {
+                int dmgY = refY + 15;
+                int dmgH = 22;
+                gg.fill(startX, dmgY, startX + panelW, dmgY + dmgH, 0xCC1C0806);
+                gg.fill(startX, dmgY, startX + 3, dmgY + dmgH, 0xFFFF2A3C);
+
+                float frac = MaguClientVfxState.comboResetTicks / (float) MaguClientVfxState.COMBO_MAX_TICKS;
+                gg.fill(startX + 3, dmgY + dmgH - 2, startX + 3 + (int) ((panelW - 3) * frac), dmgY + dmgH, 0xFFFF7A18);
+
+                String dmgVal = String.format("%.1f DMG", MaguClientVfxState.comboDamageTotal);
+                String hitTxt = MaguClientVfxState.comboHitCount + (MaguClientVfxState.comboHitCount > 1 ? " hits" : " hit");
+                gg.drawString(mc.font, dmgVal, startX + 8, dmgY + 4, 0xFFFFE066, true);
+                int hw = mc.font.width(hitTxt);
+                gg.drawString(mc.font, hitTxt, startX + panelW - hw - 6, dmgY + 4, 0xFFFF9A76, true);
+                gg.drawString(mc.font, "COMBO TOTAL", startX + 8, dmgY + 13, 0xFFB8887A, false);
+            }
         });
     };
 

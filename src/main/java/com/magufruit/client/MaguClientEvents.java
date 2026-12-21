@@ -4,6 +4,7 @@ import com.magufruit.MaguFruitMod;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.client.render.MaguProceduralMeshes;
+import com.magufruit.network.MaguDamageNumberS2C;
 import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.MaguInputC2S;
 import com.magufruit.network.MaguNetwork;
@@ -12,6 +13,7 @@ import com.magufruit.skill.MaguSkillManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
@@ -178,6 +180,10 @@ public final class MaguClientEvents {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            renderDamagePopups(event);
+            return;
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -313,6 +319,73 @@ public final class MaguClientEvents {
         }
 
         ps.popPose();
+        buffers.endBatch();
+    }
+
+    /**
+     * Render cac so sat thuong noi 3D (Damage Pop-up) luon huong ve camera va noi bat tren nen VFX lua:
+     *  - Pop-in phong to nay nhe o 4 tick dau, bay vong cung len tren va mo dan cuoi vong doi.
+     *  - Phan mau ro rang theo cap sat thuong: Thuong (cam vang), Nang (vang ruc), Chi mang/Haki (do mau + !), Dot chay (cam do).
+     */
+    private static void renderDamagePopups(RenderLevelStageEvent event) {
+        if (MaguClientVfxState.DAMAGE_POPUPS.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+
+        PoseStack ps = event.getPoseStack();
+        Vec3 cam = event.getCamera().getPosition();
+        float pt = event.getPartialTick();
+        Font font = mc.font;
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+
+        for (MaguClientVfxState.DamagePopup p : MaguClientVfxState.DAMAGE_POPUPS) {
+            float age = p.age + pt;
+            float prog = Mth.clamp(age / p.maxAge, 0.0F, 1.0F);
+            float alphaF = prog > 0.65F ? Mth.clamp((1.0F - prog) / 0.35F, 0.0F, 1.0F) : 1.0F;
+            int alphaInt = (int) (alphaF * 255.0F);
+            if (alphaInt <= 6) continue; // Tranh bug Minecraft Font ve alpha 0..3 thanh 255
+
+            double rx = Mth.lerp(pt, p.prevX, p.x) - cam.x;
+            double ry = Mth.lerp(pt, p.prevY, p.y) - cam.y;
+            double rz = Mth.lerp(pt, p.prevZ, p.z) - cam.z;
+            double dist = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            if (dist > 52.0) continue;
+
+            // Hieu ung nay pop-in nhanh (phong 1.45x roi on dinh 1.0x)
+            float bounce = age < 4.0F
+                    ? Mth.lerp(age / 4.0F, 0.45F, 1.42F)
+                    : (age < 8.0F ? Mth.lerp((age - 4.0F) / 4.0F, 1.42F, 1.0F) : 1.0F);
+
+            float baseScale = switch (p.style) {
+                case MaguDamageNumberS2C.STYLE_CRITICAL_HAKI -> 0.048F;
+                case MaguDamageNumberS2C.STYLE_HEAVY -> 0.038F;
+                case MaguDamageNumberS2C.STYLE_BURN_DOT -> 0.026F;
+                default -> 0.032F;
+            };
+            // Tu dong phong nhe theo khoang cach de nhin ro o tam xa (nhu [Z] Dai Funka, [V] Ryusei Kazan)
+            float distBoost = (float) Mth.clamp(0.85 + dist * 0.045, 0.85, 2.25);
+            float finalScale = baseScale * bounce * distBoost;
+
+            int rgb = switch (p.style) {
+                case MaguDamageNumberS2C.STYLE_CRITICAL_HAKI -> 0xFF2236; // Do mau Haki Ba Vuong ruc
+                case MaguDamageNumberS2C.STYLE_HEAVY -> 0xFFD94A;         // Vang nhung nham ruc
+                case MaguDamageNumberS2C.STYLE_BURN_DOT -> 0xFF6B2B;      // Cam do dot chay
+                default -> 0xFFAE42;                                      // Cam vang sang
+            };
+            int textColor = (alphaInt << 24) | rgb;
+            int bgAlpha = (int) (alphaF * 110.0F);
+            int bgColor = (bgAlpha << 24) | 0x160504;
+
+            ps.pushPose();
+            ps.translate(rx, ry, rz);
+            ps.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+            ps.scale(-finalScale, -finalScale, finalScale);
+
+            float halfW = font.width(p.text) / 2.0F;
+            font.drawInBatch(p.text, -halfW, -4.0F, textColor, true, ps.last().pose(),
+                    buffers, Font.DisplayMode.SEE_THROUGH, bgColor, LightTexture.FULL_BRIGHT);
+            ps.popPose();
+        }
         buffers.endBatch();
     }
 }

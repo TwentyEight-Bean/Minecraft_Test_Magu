@@ -10,10 +10,6 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/**
- * Client -> Server: Luu & ap dung cac chi so moi tu Bang Dieu Khien Magu.
- * Kiem tra quyen Admin/OP (hoac chu phong Singleplayer) va gioi han gia tri an toan chong crash/lag.
- */
 public class UpdateMaguConfigC2S {
     private final float damageMultiplier;
     private final float cooldownMultiplier;
@@ -21,15 +17,18 @@ public class UpdateMaguConfigC2S {
     private final boolean mapDestruction;
     private final float destructionScale;
     private final boolean realFire;
+    private final boolean showDamageNumbers;
 
     public UpdateMaguConfigC2S(float damageMultiplier, float cooldownMultiplier, float heatGainMultiplier,
-                               boolean mapDestruction, float destructionScale, boolean realFire) {
+                               boolean mapDestruction, float destructionScale, boolean realFire,
+                               boolean showDamageNumbers) {
         this.damageMultiplier = damageMultiplier;
         this.cooldownMultiplier = cooldownMultiplier;
         this.heatGainMultiplier = heatGainMultiplier;
         this.mapDestruction = mapDestruction;
         this.destructionScale = destructionScale;
         this.realFire = realFire;
+        this.showDamageNumbers = showDamageNumbers;
     }
 
     public static void encode(UpdateMaguConfigC2S m, FriendlyByteBuf buf) {
@@ -39,6 +38,7 @@ public class UpdateMaguConfigC2S {
         buf.writeBoolean(m.mapDestruction);
         buf.writeFloat(m.destructionScale);
         buf.writeBoolean(m.realFire);
+        buf.writeBoolean(m.showDamageNumbers);
     }
 
     public static UpdateMaguConfigC2S decode(FriendlyByteBuf buf) {
@@ -48,6 +48,7 @@ public class UpdateMaguConfigC2S {
                 buf.readFloat(),
                 buf.readBoolean(),
                 buf.readFloat(),
+                buf.readBoolean(),
                 buf.readBoolean()
         );
     }
@@ -74,12 +75,14 @@ public class UpdateMaguConfigC2S {
                 MaguConfig.MAP_DESTRUCTION.set(m.mapDestruction);
                 MaguConfig.DESTRUCTION_SCALE.set(dest);
                 MaguConfig.REAL_FIRE.set(m.realFire);
+                MaguConfig.SHOW_DAMAGE_NUMBERS.set(m.showDamageNumbers);
                 MaguConfig.COMMON_SPEC.save();
 
                 player.displayClientMessage(
                         Component.literal(String.format(
-                                "[Magu Control] Da luu: Dame %.2fx | CD %.2fx | Heat %.2fx | Pha Map: %s (%.2fx) | Lua: %s",
-                                dmg, cd, heat, m.mapDestruction ? "BAT" : "TAT", dest, m.realFire ? "BAT" : "TAT"))
+                                "[Magu Control] Da luu: Dame %.2fx | CD %.2fx | Heat %.2fx | Pha Map: %s (%.2fx) | Lua: %s | Hien Dame: %s",
+                                dmg, cd, heat, m.mapDestruction ? "BAT" : "TAT", dest,
+                                m.realFire ? "BAT" : "TAT", m.showDamageNumbers ? "BAT" : "TAT"))
                                 .withStyle(ChatFormatting.GOLD),
                         false);
             }

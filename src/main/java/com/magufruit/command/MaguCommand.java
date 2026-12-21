@@ -136,6 +136,16 @@ public final class MaguCommand {
                                                     ctx.getSource().sendSuccess(() ->
                                                             Component.literal("[Magu Config] destructionScale = " + val + "x").withStyle(ChatFormatting.GOLD), false);
                                                     return 1;
+                                                })))
+                                .then(Commands.literal("damageNumbers")
+                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                .executes(ctx -> {
+                                                    boolean val = BoolArgumentType.getBool(ctx, "enabled");
+                                                    MaguConfig.SHOW_DAMAGE_NUMBERS.set(val);
+                                                    MaguConfig.COMMON_SPEC.save();
+                                                    ctx.getSource().sendSuccess(() ->
+                                                            Component.literal("[Magu Config] showDamageNumbers = " + val).withStyle(ChatFormatting.YELLOW), false);
+                                                    return 1;
                                                 }))))
         );
     }

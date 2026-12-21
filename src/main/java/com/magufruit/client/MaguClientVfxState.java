@@ -1,5 +1,6 @@
 package com.magufruit.client;
 
+import com.magufruit.network.MaguDamageNumberS2C;
 import com.magufruit.network.MaguEffectS2C;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -7,11 +8,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Quan ly trang thai VFX tuc thi phia Client:
  *  - Camera Shake, Anime Impact Frame (2-3 tick), Bau Troi Nui Lua Tan The
- *  - Danh sach WorldBurst 3D (Conqueror's Haki Burst, Magma Fireball, Warning Ring, Melee Arc)
+ *  - Danh sach WorldBurst 3D
+ *  - Danh sach So Sat Thuong Noi 3D (DamagePopup) + Bang Tong Dame Combo (Combo DMG Counter)
  */
 public final class MaguClientVfxState {
     public static float shakeIntensity = 0.0F;
@@ -23,7 +26,15 @@ public final class MaguClientVfxState {
     public static float volcanicSkyStrength = 0.0F;
     public static int volcanicSkyTicks = 0;
 
+    // Bo dem Tong Dame Combo tren HUD cho nguoi tan cong
+    public static float comboDamageTotal = 0.0F;
+    public static int comboHitCount = 0;
+    public static int comboResetTicks = 0;
+    public static final int COMBO_MAX_TICKS = 70; // 3.5 giay
+
     public static final List<WorldBurst> ACTIVE_BURSTS = new ArrayList<>();
+    public static final List<DamagePopup> DAMAGE_POPUPS = new ArrayList<>();
+    private static final Random POPUP_RAND = new Random();
 
     private MaguClientVfxState() {}
 
@@ -46,6 +57,61 @@ public final class MaguClientVfxState {
         }
     }
 
+    public static class DamagePopup {
+        public double x, y, z;
+        public double prevX, prevY, prevZ;
+        public double vx, vy, vz;
+        public final float amount;
+        public final int style;
+        public final String text;
+        public int age = 0;
+        public final int maxAge;
+
+        public DamagePopup(double x, double y, double z, float amount, int style) {
+            // Tan rong nhe quanh muc tieu de don combo lien thanh khong de len nhau
+            double spread = (style == MaguDamageNumberS2C.STYLE_CRITICAL_HAKI) ? 0.55 : 0.42;
+            this.x = x + (POPUP_RAND.nextDouble() - 0.5) * spread * 2.0;
+            this.y = y + (POPUP_RAND.nextDouble() - 0.25) * 0.40;
+            this.z = z + (POPUP_RAND.nextDouble() - 0.5) * spread * 2.0;
+            this.prevX = this.x;
+            this.prevY = this.y;
+            this.prevZ = this.z;
+
+            this.vx = (POPUP_RAND.nextDouble() - 0.5) * 0.085;
+            this.vy = (style == MaguDamageNumberS2C.STYLE_CRITICAL_HAKI) ? 0.145 : 0.105;
+            this.vz = (POPUP_RAND.nextDouble() - 0.5) * 0.085;
+
+            this.amount = amount;
+            this.style = style;
+            this.maxAge = (style == MaguDamageNumberS2C.STYLE_CRITICAL_HAKI) ? 30 : 24;
+
+            // Dinh dang so dame gon dep: 15 thay vi 15.0, 14.5 giu 1 chu so thap phan
+            float rounded = Math.round(amount * 10.0F) / 10.0F;
+            String numStr = (Math.abs(rounded - Math.round(rounded)) < 0.05F)
+                    ? String.valueOf(Math.round(rounded))
+                    : String.format("%.1f", rounded);
+            this.text = (style == MaguDamageNumberS2C.STYLE_CRITICAL_HAKI) ? (numStr + "!") : numStr;
+        }
+    }
+
+    public static void addDamagePopup(MaguDamageNumberS2C msg) {
+        if (DAMAGE_POPUPS.size() >= 64) {
+            DAMAGE_POPUPS.remove(0);
+        }
+        DAMAGE_POPUPS.add(new DamagePopup(msg.x, msg.y, msg.z, msg.amount, msg.style));
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getId() == msg.attackerId) {
+            if (comboResetTicks <= 0) {
+                comboDamageTotal = 0.0F;
+                comboHitCount = 0;
+            }
+            comboDamageTotal += msg.amount;
+            comboHitCount++;
+            comboResetTicks = COMBO_MAX_TICKS;
+        }
+    }
+
     public static void handleEffect(int type, double x, double y, double z, float intensity, int durationTicks, float yaw) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 pos = new Vec3(x, y, z);
@@ -57,7 +123,7 @@ public final class MaguClientVfxState {
             case MaguEffectS2C.FX_CONQUEROR_HAKI -> {
                 triggerShake(2.8F * falloff, 20);
                 if (dist < 48.0) {
-                    impactFrameTicks = 3; // Anime Impact Frame 3 tick lam toi nen troi de noi bat set den-do
+                    impactFrameTicks = 3;
                 }
                 ACTIVE_BURSTS.add(new WorldBurst(type, pos, intensity, durationTicks, yaw));
             }
@@ -98,11 +164,35 @@ public final class MaguClientVfxState {
             volcanicSkyTicks--;
             if (volcanicSkyTicks == 0) volcanicSkyStrength = 0.0F;
         }
+        if (comboResetTicks > 0) {
+            comboResetTicks--;
+            if (comboResetTicks == 0) {
+                comboDamageTotal = 0.0F;
+                comboHitCount = 0;
+            }
+        }
+
         Iterator<WorldBurst> it = ACTIVE_BURSTS.iterator();
         while (it.hasNext()) {
             WorldBurst b = it.next();
             b.age++;
             if (b.age >= b.maxAge) it.remove();
+        }
+
+        Iterator<DamagePopup> pit = DAMAGE_POPUPS.iterator();
+        while (pit.hasNext()) {
+            DamagePopup p = pit.next();
+            p.prevX = p.x;
+            p.prevY = p.y;
+            p.prevZ = p.z;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.z += p.vz;
+            p.vx *= 0.88;
+            p.vz *= 0.88;
+            p.vy = (p.vy - 0.0055) * 0.92; // Bay vong cung nhe len tren roi cham dan
+            p.age++;
+            if (p.age >= p.maxAge) pit.remove();
         }
     }
 }

@@ -2,6 +2,7 @@ package com.magufruit.client;
 
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.client.gui.MaguConfigScreen;
+import com.magufruit.network.MaguDamageNumberS2C;
 import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.OpenConfigGuiS2C;
 import com.magufruit.network.SyncMaguDataS2C;
@@ -48,6 +49,10 @@ public final class MaguClientPacketHandler {
 
     public static void handleEffect(MaguEffectS2C m) {
         MaguClientVfxState.handleEffect(m.effectType, m.x, m.y, m.z, m.intensity, m.durationTicks, m.yaw);
+    }
+
+    public static void handleDamageNumber(MaguDamageNumberS2C m) {
+        MaguClientVfxState.addDamagePopup(m);
     }
 
     public static void openConfigGui(OpenConfigGuiS2C m) {

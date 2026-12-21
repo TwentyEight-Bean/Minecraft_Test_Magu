@@ -7,10 +7,6 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/**
- * Client yeu cau mo Bang Dieu Khien Magu (khi bam phim K).
- * Server gui lai cac gia tri cau hinh hien tai + quyen chinh sua qua OpenConfigGuiS2C.
- */
 public class RequestOpenConfigC2S {
     public RequestOpenConfigC2S() {}
 
@@ -38,6 +34,7 @@ public class RequestOpenConfigC2S {
                 MaguConfig.MAP_DESTRUCTION.get(),
                 MaguConfig.DESTRUCTION_SCALE.get().floatValue(),
                 MaguConfig.REAL_FIRE.get(),
+                MaguConfig.SHOW_DAMAGE_NUMBERS.get(),
                 canEdit
         ), player);
     }

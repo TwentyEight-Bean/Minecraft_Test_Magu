@@ -63,6 +63,12 @@ public final class MaguNetwork {
                 .encoder(UpdateMaguConfigC2S::encode)
                 .consumerMainThread(UpdateMaguConfigC2S::handle)
                 .add();
+
+        CHANNEL.messageBuilder(MaguDamageNumberS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(MaguDamageNumberS2C::decode)
+                .encoder(MaguDamageNumberS2C::encode)
+                .consumerMainThread(MaguDamageNumberS2C::handle)
+                .add();
     }
 
     public static void sendToServer(Object msg) {

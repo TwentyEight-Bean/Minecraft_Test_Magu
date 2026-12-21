@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
@@ -62,6 +63,21 @@ public class MaguFruitItem extends Item {
                     false);
         }
         return res;
+    }
+
+    /**
+     * Khi nguoi choi cam Trai Magu tren tay, toa nhe tàn lua & tro nui lua tao cam giac Trai Ac Quy dang song.
+     */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        if (level.isClientSide && isSelected && entity.tickCount % 7 == 0) {
+            double ox = (level.random.nextDouble() - 0.5) * 0.6;
+            double oz = (level.random.nextDouble() - 0.5) * 0.6;
+            level.addParticle(ParticleTypes.FLAME, entity.getX() + ox, entity.getY() + 1.05, entity.getZ() + oz, 0, 0.02, 0);
+            if (entity.tickCount % 14 == 0) {
+                level.addParticle(ParticleTypes.ASH, entity.getX() + ox, entity.getY() + 1.2, entity.getZ() + oz, 0, 0.015, 0);
+            }
+        }
     }
 
     @Override
