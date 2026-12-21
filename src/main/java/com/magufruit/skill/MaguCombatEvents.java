@@ -42,19 +42,23 @@ public final class MaguCombatEvents {
     public static void onFinishUseItem(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (event.getItem().is(Items.MILK_BUCKET)) {
-            player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
-                if (data.hasFruit()) {
-                    MaguSkillManager.stopMagmaSurge(player, data, false);
-                    data.setHasFruit(false);
-                    data.setCoreHeat(0.0F);
-                    data.resetTransientStates();
-                    MaguCapabilityEvents.syncToAll(player);
-                    player.displayClientMessage(
-                            Component.literal("Ban da uong sua va go bo hoan toan nang luc Magu Magu no Mi.")
-                                    .withStyle(ChatFormatting.YELLOW),
-                            false);
-                }
-            });
+            boolean removedAny = false;
+            var maguOpt = player.getCapability(MaguDataProvider.MAGU_DATA).resolve();
+            if (maguOpt.isPresent() && maguOpt.get().hasFruit()) {
+                com.magufruit.network.QuickFruitActionC2S.clearMagu(player);
+                removedAny = true;
+            }
+            var guraOpt = player.getCapability(com.gurafruit.capability.GuraDataProvider.GURA_DATA).resolve();
+            if (guraOpt.isPresent() && guraOpt.get().hasFruit()) {
+                com.magufruit.network.QuickFruitActionC2S.clearGura(player);
+                removedAny = true;
+            }
+            if (removedAny) {
+                player.displayClientMessage(
+                        Component.literal("Ban da uong sua va go bo hoan toan nang luc Trai Ac Quy.")
+                                .withStyle(ChatFormatting.YELLOW),
+                        false);
+            }
         }
     }
 

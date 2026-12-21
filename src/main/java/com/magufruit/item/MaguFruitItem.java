@@ -1,6 +1,9 @@
 package com.magufruit.item;
 
 import com.magufruit.capability.MaguCapabilityEvents;
+import com.gurafruit.capability.GuraCapabilityEvents;
+import com.gurafruit.capability.GuraDataProvider;
+import com.gurafruit.skill.GuraSkillManager;
 import com.magufruit.capability.MaguDataProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -42,6 +45,15 @@ public class MaguFruitItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         ItemStack res = super.finishUsingItem(stack, level, entity);
         if (!level.isClientSide && entity instanceof ServerPlayer player) {
+            player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(gData -> {
+                if (gData.hasFruit()) {
+                    GuraSkillManager.stopTremorSurge(player, gData, false);
+                    gData.setHasFruit(false);
+                    gData.setSeismicPressure(0.0F);
+                    gData.resetTransientStates();
+                    GuraCapabilityEvents.syncToAll(player);
+                }
+            });
             player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
                 data.setHasFruit(true);
                 data.resetTransientStates();

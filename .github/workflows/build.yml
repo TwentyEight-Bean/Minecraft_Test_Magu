@@ -1,4 +1,4 @@
-name: Build Magu Magu no Mi Forge 1.20.1 JAR
+name: Build Magu & Gura Yonko Forge 1.20.1 JAR
 
 on:
   push:
@@ -27,13 +27,14 @@ jobs:
 
       - name: Verify JAR Contents (classes, mods.toml, mixins, refmap, assets)
         run: |
-          JAR_FILE=$(ls build/libs/magu-magu-mod-*.jar | head -n 1)
+          JAR_FILE=$(ls build/libs/magu-gura-yonko-mod-*.jar | head -n 1)
           echo "Inspecting $JAR_FILE"
-          jar tf "$JAR_FILE" | grep -E "META-INF/mods.toml|magufruit.mixins.json|magufruit.refmap.json|assets/magufruit/|com/magufruit/"
-          jar tf "$JAR_FILE" | grep -q "magufruit.refmap.json"
+          jar tf "$JAR_FILE" | grep -E "META-INF/mods.toml|yonkofruits.mixins.json|yonkofruits.refmap.json|assets/yonkofruits/|com/magufruit/|com/gurafruit/"
+          jar tf "$JAR_FILE" | grep -q "yonkofruits.refmap.json"
+          jar tf "$JAR_FILE" | grep -q "assets/yonkofruits/models/item/murakumogiri.json"
 
       - name: Upload Compiled Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: magu-magu-mod-1.20.1-jar
-          path: build/libs/magu-magu-mod-*.jar
+          name: magu-gura-yonko-mod-1.20.1-jar
+          path: build/libs/magu-gura-yonko-mod-*.jar

@@ -31,8 +31,10 @@ public class RequestOpenConfigC2S {
                 MaguConfig.DAMAGE_MULTIPLIER.get().floatValue(),
                 MaguConfig.COOLDOWN_MULTIPLIER.get().floatValue(),
                 MaguConfig.HEAT_GAIN_MULTIPLIER.get().floatValue(),
-                MaguConfig.MAP_DESTRUCTION.get(),
+                MaguConfig.DESTRUCTION_LEVEL.get(),
                 MaguConfig.DESTRUCTION_SCALE.get().floatValue(),
+                MaguConfig.PROTECT_TILE_ENTITIES.get(),
+                MaguConfig.CAMERA_SHAKE_PERCENT.get(),
                 MaguConfig.REAL_FIRE.get(),
                 MaguConfig.SHOW_DAMAGE_NUMBERS.get(),
                 canEdit

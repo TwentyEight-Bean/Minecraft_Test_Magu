@@ -1,17 +1,13 @@
-# Magu Magu no Mi — Awakened Fleet Admiral Edition v1.5.2 (Minecraft Forge 1.20.1)
+# Yonko Devil Fruits Mod v2.0.0 — Magu Magu no Mi & Gura Gura no Mi (Minecraft Forge 1.20.1)
 
-Mod Trái Dung Nham Thức Tỉnh (**Magu Magu no Mi**) cho **Minecraft Forge 1.20.1 (Forge 47.3.0, Java 17, Official Mojang Mappings)**.
+Bản Mod **gộp thống nhất 2 trong 1** gồm **Trái Dung Nham (Magu Magu no Mi v1.5.2)** và **Trái Chấn Động (Gura Gura no Mi — Tứ Hoàng Râu Trắng + Đại Đao 3D Murakumogiri)** dùng chung **1 Bảng Điều Khiển (`[K]`)**, **1 bộ phím kỹ năng không xung đột**, **hiện số dame nổi 3D + Combo Total HUD** và **4 cấp phá map** cho **Minecraft Forge 1.20.1 (Forge 47.3.0, Java 17, Official Mojang Mappings)**.
 
-## Cập nhật ở bản v1.5.2 (2D Fruit Redesign & Ultra-Light Optimization)
-- **Thiết kế lại hoàn toàn Item 2D (`minecraft:item/generated`, 32×32):**
-  - Trở lại dạng item phẳng 2D chuẩn Minecraft, tạo hình hoàn toàn mới mang dấu ấn riêng của **Trái Ác Quỷ Magu Magu no Mi** (thân trái có vân rãnh núi lửa thuôn về cổ, vương miện đá bazan răng cưa, cuống xoắn móc câu One Piece có đầu lửa, 3 giọt dung nham chảy dưới đáy).
-  - Tông màu chủ đạo **đỏ dung nham** có đổ khối 2D mềm (sáng góc trên trái, bóng đỏ sẫm + chấm vỏ bazan góc dưới phải, ánh viền phản sáng) và 3 hoa văn xoáy Trái Ác Quỷ khắc chìm phát sáng cam-vàng.
-- **Dọn sạch tài nguyên cũ & tối ưu dung lượng tối đa:**
-  - Xóa hoàn toàn các texture & model khối 3D cũ không dùng (`magu_fruit_body`, `magu_fruit_magma`, `magu_fruit_stem` + `.mcmeta`).
-  - Nén tối ưu toàn bộ texture VFX và gói ZIP (`compresslevel=9`), giảm mạnh dung lượng file nhẹ nhất có thể mà vẫn giữ nguyên chất lượng đồ họa.
+## Cách xuất file `.jar` thành phẩm (`magu-gura-yonko-mod-2.0.0-1.20.1.jar`)
+1. **GitHub Actions (Không cần cài JDK/Gradle):** Giải nén đẩy lên GitHub → tab **Actions** tự chạy `gradle clean build --no-daemon` + kiểm tra `jar tf` (`yonkofruits.refmap.json`, `mods.toml`, `murakumogiri.json`, toàn bộ class/texture) → tải Artifact **`magu-gura-yonko-mod-1.20.1-jar`**.
+2. **Build trực tiếp trên PC:** Cài JDK 17 + Gradle 8.8 → chạy `build_windows.bat` hoặc `gradle clean build --no-daemon` → lấy file `.jar` trong `build/libs/` thả vào `mods/`.
 
-## Lệnh nhanh & Phím tắt
-- **`K`** hoặc `/magu menu` — Mở Bảng Điều Khiển (chỉnh Dame, Cooldown, Heat, Phá Map, Độ phá Block, Lửa cháy thật, Hiện Dame).
-- `/magu give` — Nhận Trái Dung Nham & mở khóa năng lực ngay.
-- `/magu heat 100` — Làm đầy thanh `Core Heat` 100%.
-- `/magu clear` — Gỡ năng lực (hoặc uống Xô Sữa `Items.MILK_BUCKET`).
+## Phím tắt & Lệnh nhanh trong game
+- **`K`** hoặc `/fruit menu` / `/magu menu` / `/gura gui` — Mở **Bảng Điều Khiển Thống Nhất 2 Tab** (chỉnh Dame, Cooldown, 4 cấp phá Map `OFF/LIGHT/NORMAL/BRUTAL`, Scale phá Block, Bảo vệ Rương/TileEntity, Camera Shake %, Tích Heat/Áp Suất, Hiện Dame 3D, Lửa thật & 6 nút Test Nhanh).
+- **Trái Gura Gura no Mi:** `/gura give` (nhận Trái + Đại Đao 3D Murakumogiri), `/gura weapon`, `/gura pressure 100`, `/gura clear`, `/gura config destruction <off|light|normal|brutal>`.
+- **Trái Magu Magu no Mi:** `/magu give`, `/magu heat 100`, `/magu clear`, `/magu config realFire <true/false>`.
+- **Gỡ năng lực:** Uống **Xô Sữa (`Items.MILK_BUCKET`)** sẽ gỡ sạch năng lực Trái Ác Quỷ đang sở hữu.

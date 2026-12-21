@@ -49,7 +49,7 @@ public final class VolcanicTerrainDestroyer {
             return true;
         }
         if (state.getDestroySpeed(sl, pos) < 0.0F) return true;
-        return sl.getBlockEntity(pos) != null;
+        return MaguConfig.PROTECT_TILE_ENTITIES.get() && sl.getBlockEntity(pos) != null;
     }
 
     /**
@@ -87,12 +87,11 @@ public final class VolcanicTerrainDestroyer {
      */
     public static void carveVolcanicCrater(ServerLevel sl, Vec3 center, double radius, double maxDepth,
                                            float fireChance, float lavaPocketChance) {
-        double scale = Mth.clamp(MaguConfig.DESTRUCTION_SCALE.get(), 0.25, 2.0);
+        clearFoliageInRadius(sl, center, radius + 2.0);
+        if (!MaguConfig.isMapDestructionEnabled()) return;
+        double scale = Mth.clamp(MaguConfig.getEffectiveDestructionMultiplier(), 0.25, 2.2);
         radius = Mth.clamp(radius * scale, 1.5, 24.0);
         maxDepth = Mth.clamp(maxDepth * scale, 0.5, 6.0);
-        // Luon don sach co/hoa xung quanh truoc
-        clearFoliageInRadius(sl, center, radius + 2.0);
-        if (!MaguConfig.MAP_DESTRUCTION.get()) return;
 
         RandomSource rand = sl.random;
         int rInt = Mth.ceil(radius + 1.5);
@@ -177,10 +176,10 @@ public final class VolcanicTerrainDestroyer {
      *    Deepslate, Cobblestone, Obsidian, tui Lava nho & lua chay rai rac) — khong con mot o co/dat thuong nao!
      */
     public static void flattenVolcanicArena(ServerLevel sl, Vec3 center, double radius) {
-        double scale = Mth.clamp(MaguConfig.DESTRUCTION_SCALE.get(), 0.25, 2.0);
-        radius = Mth.clamp(radius * scale, 8.0, 32.0);
         clearFoliageInRadius(sl, center, radius + 2.5);
-        if (!MaguConfig.MAP_DESTRUCTION.get()) return;
+        if (!MaguConfig.isMapDestructionEnabled()) return;
+        double scale = Mth.clamp(MaguConfig.getEffectiveDestructionMultiplier(), 0.35, 1.6);
+        radius = Mth.clamp(radius * scale, 10.0, 30.0);
 
         RandomSource rand = sl.random;
         int rInt = Mth.ceil(radius + 1.0);

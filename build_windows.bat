@@ -1,7 +1,7 @@
 @echo off
-echo ==================================================================
-echo   Building Magu Magu no Mi (Awakened Fleet Admiral) Forge 1.20.1
-echo ==================================================================
+echo ========================================================================
+echo   Building Yonko Devil Fruits (Magu Magu + Gura Gura) Forge 1.20.1
+echo ========================================================================
 where java >nul 2>nul
 if %errorlevel% neq 0 (
     echo [ERROR] Chua cai Java 17! Hay cai Eclipse Temurin JDK 17.
@@ -20,7 +20,7 @@ if %errorlevel% equ 0 (
 )
 echo.
 echo [VERIFY] Kiem tra cau truc ben trong file .jar:
-for %%f in (build\libs\magu-magu-mod-*.jar) do jar tf "%%f" | findstr /R "mods.toml mixins.json refmap.json assets/magufruit"
+for %%f in (build\libs\magu-gura-yonko-mod-*.jar) do jar tf "%%f" | findstr /R "mods.toml mixins.json refmap.json assets/yonkofruits"
 echo.
 echo [DONE] Lay file .jar thanh pham trong thu muc: build\libs\
 pause

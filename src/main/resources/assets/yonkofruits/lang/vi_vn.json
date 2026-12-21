@@ -1,0 +1,20 @@
+{
+  "item.yonkofruits.magu_magu_no_mi": "Trái Dung Nham — Magu Magu no Mi (Thức Tỉnh)",
+  "item.yonkofruits.gura_gura_no_mi": "Trái Chấn Động — Gura Gura no Mi (Tứ Hoàng Râu Trắng)",
+  "item.yonkofruits.murakumogiri": "Murakumogiri — Đại Đao Thanh Long Yển Nguyệt",
+  "key.categories.yonkofruits": "Trái Ác Quỷ Tứ Hoàng (Magu & Gura)",
+  "key.yonkofruits.skill_z": "[Z] Chiêu 1 (Đại Phún Hỏa / Chấn Không Quyền)",
+  "key.yonkofruits.skill_x": "[X] Chiêu 2 (Địa Chấn Nham Thạch / Gekishin)",
+  "key.yonkofruits.skill_c": "[C] Chiêu 3 (Khuyển Giảo Hồng Liên / Kabutowari)",
+  "key.yonkofruits.skill_g": "[G] Haki Bá Vương (Minh Cẩu / Trời Long Đất Lở)",
+  "key.yonkofruits.skill_v": "[V] Chiêu 5 (Lưu Tinh Hỏa Sơn / Song Thần Sóng Thần)",
+  "key.yonkofruits.skill_r": "[R] Ultimate (Punk Hazard / Đảo Lộn Càn Khôn)",
+  "key.yonkofruits.skill_f": "[F] Di Chuyển & Aura (Magma Surge / Tremor Surge)",
+  "key.yonkofruits.control_panel": "[K] Mở Bảng Điều Khiển Magu & Gura",
+  "entity.yonkofruits.magu_fake_debris": "Mảnh Địa Hình Vỡ",
+  "entity.yonkofruits.magu_projectile": "Khối Nham Thạch Bay",
+  "entity.yonkofruits.magu_puddle": "Vũng Dung Nham Sôi",
+  "entity.yonkofruits.magu_vfx": "Hiệu Ứng Dung Nham 3D",
+  "entity.yonkofruits.gura_vfx": "Hiệu Ứng Chấn Động 3D",
+  "entity.yonkofruits.gura_shockwave": "Sóng Chấn Động"
+}
