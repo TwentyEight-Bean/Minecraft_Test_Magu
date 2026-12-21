@@ -1,19 +1,24 @@
-# Magu Magu no Mi — Awakened Fleet Admiral Edition v1.3.0 (Minecraft Forge 1.20.1)
+# Magu Magu no Mi — Awakened Fleet Admiral Edition v1.4.0 (Minecraft Forge 1.20.1)
 
 Mod Trái Dung Nham Thức Tỉnh (**Magu Magu no Mi**) cho **Minecraft Forge 1.20.1 (Forge 47.3.0, Java 17, Official Mojang Mappings)**.
 
-## Tính năng mới ở v1.3.0
-- **Hoạt ảnh Gồng Tụ Lực & Nện Đất cho Ultimate `[R] Punk Hazard` (1.6 giây):**
-  - Nhân vật lơ lửng nhẹ, giang rộng 2 tay nâng cao rung bần bật bọc **2 Nắm Đấm Dung Nham Khổng Lồ**, cột xoáy Aura nham thạch + 8 tảng đá bazan bay tăng tốc + sét Haki Bá Vương đen-đỏ lách tách + vòng tròn thức tỉnh giãn nở 23 block dưới chân + FOV zoom-in căng thẳng.
-  - Pha kết thúc vung mạnh 2 tay nện thẳng xuống mặt đất bung sóng Haki Bá Vương & vụ nổ dung nham cực đại.
-- **San bằng toàn bộ địa hình 23 block thành 1 mặt phẳng nhung nham khi `[R]` thi triển (`flattenVolcanicArena`):**
-  - Dọn sạch toàn bộ đồi núi, cây cối, đá, cỏ phía trên mặt phẳng chân người chơi (lên +20 block), lấp đầy hố trũng bên dưới (-4 block) và chuyển hóa 100% mặt sàn thành `Magma Block` theo mạch, `Blackstone`, `Basalt`, `Deepslate`, `Cobblestone`, `Obsidian`, túi `Lava` nhỏ và lửa cháy rải rác — giúp VFX Lãnh Địa & 7 Ngọn Núi Lửa hiển thị phẳng đẹp tối đa.
-- **Nâng cấp Đầu Chó `[C] Inugami Guren` (Cả Tap lẫn Hold):**
-  - Khi cắn trúng mục tiêu, Đầu Chó Sói khổng lồ ngoạm chặt **lôi mục tiêu đi** dọc đường lửa cháy xém (gây sát thương cắn xé liên tục), sau đó **bùng nổ phun trào cột nhung nham khổng lồ (`TYPE_VOLCANO_PILLAR` + `FX_MAGMA_EXPLOSION`) hất tung mục tiêu cực cao lên trời**!
+## Tính năng mới ở v1.4.0
+1. **Ultimate `[R]` Punk Hazard — Pha Hút Xoáy Toàn Bộ Kẻ Địch Vào Trung Tâm Trước Khi Nổ Lốc Xoáy Lửa (`1.4 giây` / `28 ticks`):**
+   - Kích hoạt tự động ở cuối 12 giây Lãnh Địa **hoặc ngay khi bấm phím `R` lần 2** để gom kích nổ sớm.
+   - Hút xoắn ốc toàn bộ kẻ địch trong bán kính 26 block vào trung tâm mắt bão (nhấc nhẹ để không kẹt bậc block, giữ xoay chặt ở tâm, không hút bản thân Caster).
+   - VFX 3D riêng: 3 lớp phễu lốc xoáy lửa-nham thạch thu hẹp xoay ngược chiều + 10 dải lửa & sét Haki đen-đỏ cuốn từ viền 21 block vào lõi plasma trung tâm, ngay sau đó bung **Siêu Lốc Xoáy Lửa Dung Nham cao 30 block + Vụ Nổ Haki Bá Vương**.
+2. **Bảng Điều Khiển Trong Game (`MaguConfigScreen` — Phím `[K]` hoặc lệnh `/magu menu`):**
+   - Tùy chỉnh trực tiếp ngay trong game không cần sửa file thủ công:
+     - **Sát thương (Damage Multiplier):** `0.25x` → `5.00x`
+     - **Hồi chiêu (Cooldown Multiplier):** `0.10x` → `2.00x`
+     - **Tốc độ tích Nhiệt Lõi (Heat Gain):** `0.50x` → `4.00x`
+     - **Phá Map (Map Destruction):** `BẬT / TẮT`
+     - **Độ phá Block (Destruction Scale):** `0.25x` → `2.00x` (tự động giới hạn an toàn chống lag/crash)
+     - **Lửa cháy thật (Real Fire):** `BẬT / TẮT`
+   - Nút **Mặc Định** & **Lưu & Áp Dụng** đồng bộ 2 chiều Client ↔ Server an toàn (yêu cầu quyền OP trên server nhiều người chơi, mở tự do ở Singleplayer).
 
-## Lệnh test & cấu hình nhanh
+## Lệnh nhanh trong game
+- `/magu menu` hoặc bấm phím **`K`** — Mở Bảng Điều Khiển chỉ số & độ phá block.
 - `/magu give` — Nhận trái & mở khóa năng lực ngay.
-- `/magu heat 100` — Làm đầy thanh `Core Heat` 100% để test Ultimate `[R]`.
+- `/magu heat 100` — Làm đầy thanh `Core Heat` 100%.
 - `/magu clear` — Gỡ năng lực (hoặc uống Xô Sữa `Items.MILK_BUCKET`).
-- `/magu config mapDestruction <true/false>` — Bật/tắt phá & san bằng map (mặc định `true`).
-- `/magu config realFire <true/false>` — Bật/tắt lửa cháy thật (mặc định `true`).

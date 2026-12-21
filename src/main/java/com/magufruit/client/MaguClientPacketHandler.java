@@ -1,7 +1,9 @@
 package com.magufruit.client;
 
 import com.magufruit.capability.MaguDataProvider;
+import com.magufruit.client.gui.MaguConfigScreen;
 import com.magufruit.network.MaguEffectS2C;
+import com.magufruit.network.OpenConfigGuiS2C;
 import com.magufruit.network.SyncMaguDataS2C;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -35,6 +37,7 @@ public final class MaguClientPacketHandler {
             d.setMeigoTargetId(m.meigoTargetId);
             d.setStormTicks(m.stormTicks);
             d.setDomainCastTicks(m.domainCastTicks);
+            d.setDomainPullTicks(m.domainPullTicks);
             d.setDomainTicks(m.domainTicks);
             d.setDomainCenter(m.domainX, m.domainY, m.domainZ);
             d.setSurgeActive(m.surgeActive);
@@ -45,5 +48,9 @@ public final class MaguClientPacketHandler {
 
     public static void handleEffect(MaguEffectS2C m) {
         MaguClientVfxState.handleEffect(m.effectType, m.x, m.y, m.z, m.intensity, m.durationTicks, m.yaw);
+    }
+
+    public static void openConfigGui(OpenConfigGuiS2C m) {
+        Minecraft.getInstance().setScreen(new MaguConfigScreen(m));
     }
 }

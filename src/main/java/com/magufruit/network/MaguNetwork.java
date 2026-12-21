@@ -45,6 +45,24 @@ public final class MaguNetwork {
                 .encoder(MaguEffectS2C::encode)
                 .consumerMainThread(MaguEffectS2C::handle)
                 .add();
+
+        CHANNEL.messageBuilder(RequestOpenConfigC2S.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(RequestOpenConfigC2S::decode)
+                .encoder(RequestOpenConfigC2S::encode)
+                .consumerMainThread(RequestOpenConfigC2S::handle)
+                .add();
+
+        CHANNEL.messageBuilder(OpenConfigGuiS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(OpenConfigGuiS2C::decode)
+                .encoder(OpenConfigGuiS2C::encode)
+                .consumerMainThread(OpenConfigGuiS2C::handle)
+                .add();
+
+        CHANNEL.messageBuilder(UpdateMaguConfigC2S.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(UpdateMaguConfigC2S::decode)
+                .encoder(UpdateMaguConfigC2S::encode)
+                .consumerMainThread(UpdateMaguConfigC2S::handle)
+                .add();
     }
 
     public static void sendToServer(Object msg) {

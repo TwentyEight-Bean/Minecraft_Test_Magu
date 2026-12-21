@@ -62,6 +62,7 @@ public interface IMaguData {
 
     // [R] Punk Hazard: Molten Awakening (Pha Gong 1.6s -> Lanh dia 12s)
     int getDomainCastTicks(); void setDomainCastTicks(int t);
+    int getDomainPullTicks(); void setDomainPullTicks(int t);
     int getDomainTicks(); void setDomainTicks(int t);
     double getDomainX(); double getDomainY(); double getDomainZ();
     void setDomainCenter(double x, double y, double z);

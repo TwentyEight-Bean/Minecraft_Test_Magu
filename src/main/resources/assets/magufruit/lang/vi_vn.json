@@ -11,5 +11,6 @@
   "entity.magufruit.magu_fake_debris": "Mảnh Đá Bazan Giả",
   "entity.magufruit.magu_projectile": "Khối Nham Thạch Bay",
   "entity.magufruit.magu_puddle": "Vũng Dung Nham Sôi",
-  "entity.magufruit.magu_vfx": "Hiệu Ứng Dung Nham 3D"
+  "entity.magufruit.magu_vfx": "Hiệu Ứng Dung Nham 3D",
+  "key.magufruit.magu_config": "[K] Mở Bảng Điều Khiển Magu"
 }

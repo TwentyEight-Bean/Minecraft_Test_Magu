@@ -11,5 +11,6 @@
   "entity.magufruit.magu_fake_debris": "Magma Terrain Debris",
   "entity.magufruit.magu_projectile": "Magma Construct Projectile",
   "entity.magufruit.magu_puddle": "Boiling Magma Puddle",
-  "entity.magufruit.magu_vfx": "Magma Volcanic Construct"
+  "entity.magufruit.magu_vfx": "Magma Volcanic Construct",
+  "key.magufruit.magu_config": "[K] Open Magu Control Panel"
 }

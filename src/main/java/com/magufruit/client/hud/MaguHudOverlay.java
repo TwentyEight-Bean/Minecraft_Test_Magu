@@ -72,11 +72,15 @@ public final class MaguHudOverlay {
                     data.getStormTicks() > 0 ? data.getStormTicks() / 120.0F : 0F, true);
 
             boolean castingUlt = data.getDomainCastTicks() > 0;
-            boolean canUlt = data.getCoreHeat() >= 100.0F || data.getDomainTicks() > 0 || castingUlt;
-            String rLabel = castingUlt ? "AWAKENING..." : (data.getDomainTicks() > 0 ? "Detonate Domain!" : "Punk Hazard");
+            boolean pullingUlt = data.getDomainPullTicks() > 0;
+            boolean canUlt = data.getCoreHeat() >= 100.0F || data.getDomainTicks() > 0 || castingUlt || pullingUlt;
+            String rLabel = castingUlt ? "AWAKENING..."
+                    : (pullingUlt ? "VORTEX PULL!" : (data.getDomainTicks() > 0 ? "Pull & Detonate!" : "Punk Hazard"));
             float rProg = castingUlt
                     ? data.getDomainCastTicks() / (float) MaguSkillManager.DOMAIN_CAST_DURATION
-                    : (data.getDomainTicks() > 0 ? 1.0F - (data.getDomainTicks() / (float) MaguSkillManager.DOMAIN_DURATION) : 0F);
+                    : (pullingUlt
+                        ? data.getDomainPullTicks() / (float) MaguSkillManager.DOMAIN_PULL_DURATION
+                        : (data.getDomainTicks() > 0 ? 1.0F - (data.getDomainTicks() / (float) MaguSkillManager.DOMAIN_DURATION) : 0F));
             drawRow(gg, mc, startX, startY + 100, panelW, rowH, "R",
                     rLabel, data.getCdR(), MaguSkillManager.CD_R, rProg, canUlt);
 

@@ -31,6 +31,7 @@ public final class MaguClientRegistry {
     public static final KeyMapping KEY_V = new KeyMapping("key.magufruit.magu_v", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
     public static final KeyMapping KEY_R = new KeyMapping("key.magufruit.magu_r", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping KEY_F = new KeyMapping("key.magufruit.magu_f", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY);
+    public static final KeyMapping KEY_CONFIG = new KeyMapping("key.magufruit.magu_config", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
 
     private MaguClientRegistry() {}
 
@@ -43,6 +44,7 @@ public final class MaguClientRegistry {
         event.register(KEY_V);
         event.register(KEY_R);
         event.register(KEY_F);
+        event.register(KEY_CONFIG);
     }
 
     @SubscribeEvent

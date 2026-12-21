@@ -69,7 +69,7 @@ public final class MaguProceduralMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 1. SLEEK BEVELED MAGMA FIST MESH (Gon nhe, bo canh mem mai de nhin + khe nham thach sang)
+    // 1. SLEEK BEVELED MAGMA FIST MESH (Bo canh gon dep + Ngon cai 2 dot om duoi hong ro net khong bi che)
     //    Mac dinh huong doc truc +Z
     // -------------------------------------------------------------------------
     public static void renderMagmaFist(PoseStack ps, MultiBufferSource buffers, float scale, float timeTicks, float alpha) {
@@ -80,60 +80,72 @@ public final class MaguProceduralMeshes {
         float uvScroll = (timeTicks * 0.025F) % 1.0F;
 
         ps.pushPose();
-        ps.scale(scale * 0.86F, scale * 0.86F, scale * 0.86F);
+        ps.scale(scale, scale, scale);
 
         // Co tay thon gon bo vat 8 canh (tapered octagonal forearm)
-        renderBeveledFrustumZ(ps, magmaVc, -0.78F, 0.08F,
-                0.38F, 0.36F, 0.56F, 0.52F, 0.32F,
+        renderBeveledFrustumZ(ps, magmaVc, -0.78F, 0.06F,
+                0.36F, 0.34F, 0.52F, 0.48F, 0.32F,
                 1.0F, 0.96F, 0.90F, alpha, light, uvScroll, -uvScroll * 0.5F);
         // Vong giap da bazan om gon co tay
-        renderBeveledFrustumZ(ps, basaltVc, -0.68F, -0.05F,
-                0.42F, 0.40F, 0.54F, 0.50F, 0.34F,
+        renderBeveledFrustumZ(ps, basaltVc, -0.68F, -0.06F,
+                0.40F, 0.38F, 0.50F, 0.46F, 0.34F,
                 1.0F, 0.92F, 0.88F, alpha, light, 0.1F, 0.2F);
 
-        // Than nam dam bo canh mem mai (octagon beveled body) + loi phat sang ben trong
-        renderBeveledFrustumZ(ps, glowVc, 0.02F, 1.08F,
-                0.56F, 0.52F, 0.62F, 0.54F, 0.34F,
+        // Than nam dam bo canh mem mai (z: 0.04 -> 1.04, rx: 0.56->0.62, ry: 0.50->0.52)
+        renderBeveledFrustumZ(ps, glowVc, 0.02F, 1.00F,
+                0.52F, 0.46F, 0.58F, 0.48F, 0.34F,
                 1.0F, 0.86F, 0.52F, alpha * 0.82F, light, uvScroll, uvScroll);
-        renderBeveledFrustumZ(ps, magmaVc, 0.04F, 1.12F,
-                0.60F, 0.56F, 0.66F, 0.58F, 0.36F,
+        renderBeveledFrustumZ(ps, magmaVc, 0.04F, 1.04F,
+                0.56F, 0.50F, 0.62F, 0.52F, 0.36F,
                 1.0F, 0.96F, 0.92F, alpha, light, uvScroll, -uvScroll * 0.6F);
 
-        // Mang giap lung ban tay bo sat gon gang (khong bi lo kho vuong goc)
+        // Mang giap lung ban tay bo sat gon gang o mat tren (+Y)
         ps.pushPose();
-        ps.translate(0.0F, 0.54F, 0.52F);
-        renderBeveledFrustumZ(ps, basaltVc, -0.44F, 0.42F,
-                0.46F, 0.13F, 0.50F, 0.12F, 0.35F,
+        ps.translate(0.0F, 0.50F, 0.50F);
+        renderBeveledFrustumZ(ps, basaltVc, -0.42F, 0.40F,
+                0.44F, 0.12F, 0.48F, 0.11F, 0.35F,
                 1.0F, 0.92F, 0.88F, alpha, light, 0.2F, 0.1F);
         ps.popPose();
 
-        // 4 dot ngon tay bo tron nhe om sat mat truoc nam dam
+        // 4 dot ngon tay nam chat bo tron ro net o mat truoc (+Z: 0.92 -> 1.32)
         for (int k = 0; k < 4; k++) {
             float kx = -0.39F + k * 0.26F;
             float protrude = (k == 1 || k == 2) ? 0.06F : 0.0F;
             ps.pushPose();
-            ps.translate(kx, 0.04F, 1.04F + protrude);
-            renderBeveledFrustumZ(ps, magmaVc, -0.14F, 0.24F,
-                    0.125F, 0.34F, 0.11F, 0.28F, 0.36F,
+            ps.translate(kx, 0.02F, 1.02F + protrude);
+            renderBeveledFrustumZ(ps, magmaVc, -0.10F, 0.28F,
+                    0.12F, 0.38F, 0.108F, 0.31F, 0.36F,
                     1.0F, 0.95F, 0.86F, alpha, light, uvScroll + k * 0.17F, uvScroll);
             ps.popPose();
         }
 
-        // Ngon cai bo vat om chéo hong duoi
+        // NGON CAI 2 DOT NAM HOAN TOAN BEN NGOAI HONG DUOI & OM NGANG DUOI CAC NGON TAY (khong bao gio bi than tay che!)
+        // Dot 1: Goc ngon cai noi ro o hong trai-duoi (X = -0.68, Y = -0.44, vuon ra phia truoc)
         ps.pushPose();
-        ps.translate(-0.56F, -0.22F, 0.72F);
-        ps.mulPose(Axis.YP.rotationDegrees(18.0F));
-        ps.mulPose(Axis.ZP.rotationDegrees(26.0F));
-        renderBeveledFrustumZ(ps, basaltVc, -0.34F, 0.30F,
-                0.20F, 0.18F, 0.16F, 0.15F, 0.36F,
-                1.0F, 0.92F, 0.88F, alpha, light, 0.3F, 0.2F);
+        ps.translate(-0.66F, -0.42F, 0.38F);
+        ps.mulPose(Axis.YP.rotationDegrees(-10.0F));
+        ps.mulPose(Axis.XP.rotationDegrees(10.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(18.0F));
+        renderBeveledFrustumZ(ps, basaltVc, 0.0F, 0.62F,
+                0.20F, 0.19F, 0.18F, 0.17F, 0.36F,
+                1.0F, 0.94F, 0.88F, alpha, light, 0.3F, 0.2F);
+        ps.popPose();
+
+        // Dot 2: Dau ngon cai gap ngang qua ben duoi mat truoc nam dam (Y = -0.55, Z = 1.08 -> ro net moi goc nhin!)
+        ps.pushPose();
+        ps.translate(-0.68F, -0.55F, 0.96F);
+        ps.mulPose(Axis.YP.rotationDegrees(68.0F));
+        ps.mulPose(Axis.XP.rotationDegrees(6.0F));
+        renderBeveledFrustumZ(ps, magmaVc, 0.0F, 0.66F,
+                0.18F, 0.17F, 0.145F, 0.14F, 0.38F,
+                1.0F, 0.95F, 0.86F, alpha, light, uvScroll + 0.4F, uvScroll);
         ps.popPose();
 
         // 3 giot nham thach nho ri xuong tinh te
         for (int i = 0; i < 3; i++) {
             float dropCycle = ((timeTicks * 0.075F + i * 0.33F) % 1.0F);
             float dx = (i - 1) * 0.30F;
-            float dy = -0.58F - dropCycle * 0.78F;
+            float dy = -0.68F - dropCycle * 0.78F;
             float dz = 0.20F + i * 0.26F;
             ps.pushPose();
             ps.translate(dx, dy, dz);
@@ -364,7 +376,6 @@ public final class MaguProceduralMeshes {
         VertexConsumer blackSolid = solid(buffers);
         VertexConsumer redGlow = emissiveGlow(buffers, TEX_HAKI_GLOW);
         VertexConsumer whiteGlow = emissiveGlow(buffers, WHITE_TEX);
-        VertexConsumer trans = translucent(buffers);
         int light = LightTexture.FULL_BRIGHT;
         float alpha = Mth.clamp(1.0F - progress * 0.92F, 0.0F, 1.0F);
         Random rand = new Random(seed);
@@ -382,15 +393,6 @@ public final class MaguProceduralMeshes {
             renderSphere(ps, whiteGlow, coreR * 1.25F, 10, 14, 0.60F, 0.98F, 1.00F, cFade * 0.75F, light);
             renderSphere(ps, whiteGlow, coreR * 0.82F, 8, 12, 0.96F, 1.00F, 1.00F, cFade, light);
 
-            // 6 canh sao anime nhon sac phat sang tu tam va cham
-            float flareLen = radius * (0.55F + progress * 0.6F) * cFade;
-            for (int f = 0; f < 6; f++) {
-                ps.pushPose();
-                ps.mulPose(Axis.YP.rotationDegrees(f * 60.0F + (seed & 45)));
-                ps.mulPose(Axis.XP.rotationDegrees(f % 2 == 0 ? 78.0F : 35.0F));
-                renderPyramidSpike(ps, whiteGlow, coreR * 0.28F, flareLen, 0.88F, 1.0F, 1.0F, cFade * 0.9F, light);
-                ps.popPose();
-            }
             ps.popPose();
         }
 
@@ -457,19 +459,7 @@ public final class MaguProceduralMeshes {
             }
         }
 
-        // (d) 4 Vong song ap luc mat dat rach xe kep (vong trang-xanh lo + vong do-den phia sau)
-        for (int w = 0; w < 4; w++) {
-            float wProg = Mth.clamp(progress * 1.38F - w * 0.11F, 0.0F, 1.0F);
-            if (wProg <= 0.01F || wProg >= 1.0F) continue;
-            float wAlpha = (1.0F - wProg) * 0.92F;
-            float wRadius = radius * (0.16F + wProg * (0.88F + w * 0.14F));
-            Vec3 ringPos = center.add(0, -0.45 + w * 0.14, 0);
-            // Song gio trang-xanh lo rach xe
-            renderJaggedShockwaveRing(ps, whiteGlow, ringPos, wRadius, wAlpha * 0.85F, 0.86F, 1.0F, 1.0F, seed + w * 17);
-            // Vong xung kich do mau - den bam sat phia trong
-            renderJaggedShockwaveRing(ps, trans, ringPos.add(0, 0.06, 0), wRadius * 0.86F, wAlpha * 0.78F,
-                    w % 2 == 0 ? 0.85F : 0.05F, 0.02F, w % 2 == 0 ? 0.12F : 0.06F, seed + w * 31);
-        }
+
     }
 
     /**
@@ -949,33 +939,6 @@ public final class MaguProceduralMeshes {
         ps.popPose();
     }
 
-    private static void renderJaggedShockwaveRing(PoseStack ps, VertexConsumer vc, Vec3 pos,
-                                                  float radius, float alpha, float r, float g, float b, long seed) {
-        ps.pushPose();
-        ps.translate(pos.x, pos.y, pos.z);
-        Matrix4f m = ps.last().pose();
-        Matrix3f nMat = ps.last().normal();
-        int segs = 36;
-        float inner = Math.max(0.15F, radius * 0.68F);
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (2.0 * Math.PI * i / segs);
-            float a1 = (float) (2.0 * Math.PI * (i + 1) / segs);
-            float jag0 = 1.0F + 0.18F * Mth.sin(i * 4.3F + (seed & 31));
-            float jag1 = 1.0F + 0.18F * Mth.sin((i + 1) * 4.3F + (seed & 31));
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.vertex(m, c0 * inner, 0.05F, s0 * inner).color(r, g, b, alpha * 0.08F).uv(0, 0)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 0, 1, 0).endVertex();
-            vc.vertex(m, c1 * inner, 0.05F, s1 * inner).color(r, g, b, alpha * 0.08F).uv(1, 0)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 0, 1, 0).endVertex();
-            vc.vertex(m, c1 * radius * jag1, 0.30F, s1 * radius * jag1).color(r, g, b, alpha).uv(1, 1)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 0, 1, 0).endVertex();
-            vc.vertex(m, c0 * radius * jag0, 0.30F, s0 * radius * jag0).color(r, g, b, alpha).uv(0, 1)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 0, 1, 0).endVertex();
-        }
-        ps.popPose();
-    }
-
     public static void renderSphere(PoseStack ps, VertexConsumer vc, float radius, int rings, int sectors,
                                     float r, float g, float b, float a, int light) {
         Matrix4f m = ps.last().pose();
@@ -1154,14 +1117,92 @@ public final class MaguProceduralMeshes {
         }
         ps.popPose();
 
-        // 3) VONG TRON THUC TINH MO RONG TREN MAT DAT BAO HIEU BAN KINH 23 BLOCK SAP SAN BANG!
-        float ringR = 2.8F + progress * 20.5F;
-        renderJaggedShockwaveRing(ps, coreVc, groundCenter.add(0, 0.12, 0), ringR, 0.88F, 1.0F, 0.48F, 0.08F, 77L);
-        renderJaggedShockwaveRing(ps, emissiveGlow(buffers, TEX_HAKI_GLOW), groundCenter.add(0, 0.18, 0),
-                ringR * 0.72F, 0.82F, 1.0F, 0.04F, 0.16F, 99L);
+        // 3) MAN LUA AURA TRON MUOT DANG LEN QUANH DAU TRUONG (khong dung song hinh ngoi sao)
+        float wallR = 2.5F + progress * 19.5F;
+        ps.pushPose();
+        ps.translate(groundCenter.x, groundCenter.y, groundCenter.z);
+        renderScrollingCylinderY(ps, auraVc, 0.0F, 1.35F + progress * 1.4F, wallR, wallR * 1.03F, 32,
+                1.0F, 0.56F, 0.14F, 0.58F * (0.4F + progress * 0.6F), scrollUp * 1.5F, 1.2F);
+        ps.popPose();
 
         // 4) SET HAKI BA VUONG DEN-DO NHAY LACH TACH KHAP CO THE LUC GONG
         renderMeigoHandHaki(ps, buffers, playerPos.add(0, 1.25, 0), timeTicks * 1.4F);
+    }
+
+
+    /**
+     * Hieu ung 3D Pha Hut Xoay Ke Dich Vao Trung Tam Lanh Dia [R] Punk Hazard (1.4s truoc khi bung Xoay Lua):
+     *  - 3 lop phieu loc xoai lua & dung nham (magma_aura + magma_core) xoay nguoc chieu thu hep ve tam.
+     *  - 10 dai lua & set Haki do-den xoan oc cuon hut tu vanh ngoai 22 block vao mat bao trung tam.
+     *  - Qua cau plasma sieu nhiet o tam phong to ruc chay chuan bi phat no!
+     */
+    public static void renderDomainPullVortex(PoseStack ps, MultiBufferSource buffers,
+                                              Vec3 center, float progress, float timeTicks) {
+        VertexConsumer auraVc = emissiveGlow(buffers, TEX_MAGMA_AURA);
+        VertexConsumer coreVc = emissiveGlow(buffers, TEX_MAGMA_CORE);
+        VertexConsumer redGlow = emissiveGlow(buffers, TEX_HAKI_GLOW);
+        VertexConsumer blackSolid = solid(buffers);
+
+        float scrollIn = (timeTicks * 0.14F) % 1.0F;
+        float outerR = Mth.lerp(progress, 19.5F, 5.2F);
+        float innerR = Mth.lerp(progress, 9.5F, 2.2F);
+
+        ps.pushPose();
+        ps.translate(center.x, center.y, center.z);
+
+        // 1) 3 lop phieu loc xoai lua thu hep xoay cuc nhanh quanh mat bao
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * (16.0F + progress * 20.0F)));
+        renderScrollingCylinderY(ps, auraVc, 0.1F, 9.5F + progress * 5.0F, outerR * 0.45F, outerR, 24,
+                1.0F, 0.56F, 0.14F, 0.62F, scrollIn, 1.8F);
+        ps.popPose();
+
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(-timeTicks * (22.0F + progress * 24.0F)));
+        renderScrollingCylinderY(ps, auraVc, 0.1F, 12.5F + progress * 6.5F, innerR * 0.42F, innerR * 1.15F, 20,
+                1.0F, 0.78F, 0.28F, 0.78F, scrollIn * 1.4F, 2.0F);
+        ps.popPose();
+
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 32.0F));
+        renderScrollingCylinderY(ps, coreVc, 0.1F, 15.0F + progress * 7.5F, 1.1F + progress * 1.5F, 3.2F + progress * 2.4F, 16,
+                1.0F, 0.92F, 0.55F, 0.85F, -scrollIn * 1.8F, 2.2F);
+        ps.popPose();
+
+        // 2) Loi plasma nen nhiet ruc sang ngay trung tam mat bao
+        float orbR = 1.1F + progress * 2.8F + 0.25F * Mth.sin(timeTicks * 0.9F);
+        ps.pushPose();
+        ps.translate(0, 1.65, 0);
+        renderSphere(ps, redGlow, orbR * 1.45F, 10, 14, 1.0F, 0.12F, 0.08F, 0.55F, LightTexture.FULL_BRIGHT);
+        renderSphere(ps, coreVc, orbR, 10, 14, 1.0F, 0.92F, 0.55F, 0.95F, LightTexture.FULL_BRIGHT);
+        ps.popPose();
+
+        ps.popPose();
+
+        // 3) 10 dai lua / set Haki xoan oc cuon hut tu bien 21 block vao tam!
+        int streams = 10;
+        for (int s = 0; s < streams; s++) {
+            double baseAng = (Math.PI * 2.0 * s) / streams + timeTicks * 0.18;
+            Vec3 prev = null;
+            int segs = 7;
+            for (int k = 0; k <= segs; k++) {
+                float f = k / (float) segs; // 0 (ngoai ria) -> 1 (trung tam)
+                double r = Mth.lerp(f, 21.5 * (1.0 - progress * 0.45), 1.0);
+                double swirlAng = baseAng + f * 2.2;
+                double y = 0.5 + (1.0 - f) * 1.2 + Math.sin(f * Math.PI) * (2.5 + progress * 3.0);
+                Vec3 pt = center.add(Math.cos(swirlAng) * r, y, Math.sin(swirlAng) * r);
+                if (prev != null) {
+                    float w = 0.28F * (0.45F + f * 0.65F);
+                    if (s % 2 == 0) {
+                        renderTaperedLightningSegment(ps, coreVc, prev, pt, w, w * 0.85F, 1.0F, 0.65F, 0.18F, 0.82F);
+                    } else {
+                        renderTaperedLightningSegment(ps, redGlow, prev, pt, w * 1.4F, w * 1.2F, 1.0F, 0.04F, 0.16F, 0.88F);
+                        renderTaperedLightningSegment(ps, blackSolid, prev, pt, w * 0.45F, w * 0.40F, 0.02F, 0.0F, 0.03F, 1.0F);
+                    }
+                }
+                prev = pt;
+            }
+        }
     }
 
     public static void renderMagmaExplosionBurst(PoseStack ps, MultiBufferSource buffers,
@@ -1189,12 +1230,7 @@ public final class MaguProceduralMeshes {
                 1.0F, 0.68F, 0.22F, fade * 0.78F, -(timeTicks * 0.12F) % 1.0F, 1.4F);
         ps.popPose();
 
-        // 2 vong song nhiet rach xe gian no sat mat dat
-        VertexConsumer glowVc = emissiveGlow(buffers, TEX_MAGMA_CORE);
-        float ring1 = radius * (0.35F + progress * 1.35F);
-        float ring2 = radius * (0.20F + progress * 1.05F);
-        renderJaggedShockwaveRing(ps, glowVc, pos.add(0, 0.12, 0), ring1, fade * 0.88F, 1.0F, 0.52F, 0.10F, 19L);
-        renderJaggedShockwaveRing(ps, glowVc, pos.add(0, 0.22, 0), ring2, fade * 0.95F, 1.0F, 0.92F, 0.58F, 41L);
+
     }
 
     /**

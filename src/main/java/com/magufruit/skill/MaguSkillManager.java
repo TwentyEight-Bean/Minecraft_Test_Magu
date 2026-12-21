@@ -3,6 +3,7 @@ package com.magufruit.skill;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguCapabilityEvents;
 import com.magufruit.capability.MaguDataProvider;
+import com.magufruit.config.MaguConfig;
 import com.magufruit.entity.MaguFakeDebrisEntity;
 import com.magufruit.entity.MaguProjectileEntity;
 import com.magufruit.entity.MaguPuddleEntity;
@@ -55,6 +56,7 @@ public final class MaguSkillManager {
     public static final int C_HOLD_THRESHOLD = 8; // 0.4s
     public static final int SURGE_MAX_TICKS = 360; // 18.0s
     public static final int DOMAIN_CAST_DURATION = 32; // 1.6s gong tu luc & dam dat
+    public static final int DOMAIN_PULL_DURATION = 28; // 1.4s hut toan bo ke dich vao tam truoc khi no xoay lua
     public static final int DOMAIN_DURATION = 240; // 12.0s
 
     private static final UUID SKIM_STEP_UUID = UUID.fromString("a37d22f0-1b6e-4f10-89cd-41d2e890ab77");
@@ -87,9 +89,10 @@ public final class MaguSkillManager {
     // CORE HEAT & DOMAIN BUFF HELPERS
     // =========================================================================
     public static void addCoreHeat(ServerPlayer player, float delta) {
+        float heatMult = MaguConfig.HEAT_GAIN_MULTIPLIER.get().floatValue();
         player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
             if (!data.hasFruit()) return;
-            data.setCoreHeat(data.getCoreHeat() + delta);
+            data.setCoreHeat(data.getCoreHeat() + delta * heatMult);
             data.setCombatIdleTicks(0);
         });
     }
@@ -102,14 +105,17 @@ public final class MaguSkillManager {
     }
 
     public static float getDamageMultiplier(ServerPlayer player) {
-        return player.getCapability(MaguDataProvider.MAGU_DATA)
+        float cfgMult = MaguConfig.DAMAGE_MULTIPLIER.get().floatValue();
+        float domainMult = player.getCapability(MaguDataProvider.MAGU_DATA)
                 .map(d -> isInsideOwnDomain(player, d) ? 1.25F : 1.0F)
                 .orElse(1.0F);
+        return cfgMult * domainMult;
     }
 
     private static int scaledCooldown(ServerPlayer player, IMaguData data, int baseTicks) {
-        // Trong lanh dia Punk Hazard: giam 30% hoi chieu moi ky nang Magu
-        return isInsideOwnDomain(player, data) ? (int) (baseTicks * 0.70F) : baseTicks;
+        float cfgCd = MaguConfig.COOLDOWN_MULTIPLIER.get().floatValue();
+        float domainFactor = isInsideOwnDomain(player, data) ? 0.70F : 1.0F;
+        return Math.max(2, Math.round(baseTicks * cfgCd * domainFactor));
     }
 
     private static void dealArmorPiercingDamage(ServerLevel sl, ServerPlayer caster, LivingEntity target, float totalDmg, float pierceFraction) {
@@ -713,10 +719,10 @@ public final class MaguSkillManager {
     // 7. [R] PUNK HAZARD: MOLTEN AWAKENING (ULTIMATE — Core Heat 100%)
     // =========================================================================
     private static void triggerOrDetonatePunkHazard(ServerPlayer player, IMaguData data) {
-        if (data.getDomainCastTicks() > 0) return;
-        // Bam R lan 2 khi lanh dia dang hoat dong -> Kich no som Pha 3!
-        if (data.getDomainTicks() > 0 && data.getDomainTicks() < DOMAIN_DURATION - 10) {
-            detonatePunkHazard(player, data);
+        if (data.getDomainCastTicks() > 0 || data.getDomainPullTicks() > 0) return;
+        // Bam R lan 2 khi lanh dia dang hoat dong -> Bat dau ngay Pha Hut Toan Bo Ke Dich vao tam roi No Xoay Lua!
+        if (data.getDomainTicks() > 0) {
+            startPunkHazardPull(player, data);
             return;
         }
         if (data.getCdR() > 0 || data.getCoreHeat() < 100.0F || data.getDomainTicks() > 0) return;
@@ -728,7 +734,7 @@ public final class MaguSkillManager {
 
         // Bat dau PHA 0: GONG TU LUC & DAM DAT THI TRIEN ULTIMATE (32 ticks = 1.6 giay)
         data.setCoreHeat(0.0F);
-        data.setCdR(CD_R);
+        data.setCdR(Math.max(20, Math.round(CD_R * MaguConfig.COOLDOWN_MULTIPLIER.get().floatValue())));
         data.setDomainCenter(center.x, center.y, center.z);
         data.setDomainCastTicks(1);
 
@@ -825,7 +831,7 @@ public final class MaguSkillManager {
             AABB initBox = new AABB(center, center).inflate(24.0, 16.0, 24.0);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, initBox,
                     en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
-                dealArmorPiercingDamage(sl, player, e, 18.0F, 0.45F);
+                dealArmorPiercingDamage(sl, player, e, 18.0F * getDamageMultiplier(player), 0.45F);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 65, 4));
                 e.setSecondsOnFire(6);
                 Vec3 out = e.position().subtract(center);
@@ -871,7 +877,7 @@ public final class MaguSkillManager {
             AABB domainBox = new AABB(center, center).inflate(24.0, 10.0, 24.0);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, domainBox,
                     en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
-                e.hurt(sl.damageSources().playerAttack(player), 3.5F);
+                e.hurt(sl.damageSources().playerAttack(player), 3.5F * getDamageMultiplier(player));
                 e.setSecondsOnFire(3);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 26, 1, false, false));
             }
@@ -897,7 +903,97 @@ public final class MaguSkillManager {
             }
         }
 
+        // Khi dang trong Pha Hut Tụ Luc (domainPullTicks > 0), tam dung bo dem lanh dia de giu mat san
+        if (data.getDomainPullTicks() > 0) {
+            data.setDomainTicks(Math.min(t, DOMAIN_DURATION - 1));
+            return;
+        }
+
         if (t >= DOMAIN_DURATION) {
+            startPunkHazardPull(player, data);
+        }
+    }
+
+    /**
+     * Pha 2.5 — HUT XOAY TOAN BO KE DICH TRONG PHAM VI LANH DIA VAO TRUNG TAM (1.4s / 28 ticks)
+     * Truoc khi bung no Sieu Loc Xoay Lua & Haki Ba Vuong!
+     */
+    private static void startPunkHazardPull(ServerPlayer player, IMaguData data) {
+        if (data.getDomainPullTicks() > 0) return;
+        data.setDomainPullTicks(1);
+        ServerLevel sl = player.serverLevel();
+        Vec3 center = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
+        sl.playSound(null, center.x, center.y, center.z, SoundEvents.WITHER_AMBIENT, SoundSource.PLAYERS, 2.0F, 0.55F);
+        sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.4F, 0.65F);
+        MaguCapabilityEvents.syncToAll(player);
+    }
+
+    private static void tickPunkHazardPull(ServerPlayer player, IMaguData data) {
+        int pt = data.getDomainPullTicks();
+        if (pt <= 0) return;
+
+        ServerLevel sl = player.serverLevel();
+        pt++;
+        data.setDomainPullTicks(pt);
+        Vec3 center = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
+        Vec3 eyeCenter = center.add(0, 1.45, 0);
+        float progress = Math.min(1.0F, pt / (float) DOMAIN_PULL_DURATION);
+
+        // 1) Hut xoay manh toan bo ke dich trong ban kinh 26 block vao trung tam lanh dia (CHI mien cho casterUuid!)
+        AABB pullBox = new AABB(center, center).inflate(26.0, 18.0, 26.0);
+        List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, pullBox,
+                en -> en.isAlive() && !en.getUUID().equals(player.getUUID()));
+        for (LivingEntity e : victims) {
+            Vec3 toCenter = eyeCenter.subtract(e.position());
+            double horizDist = Math.sqrt(toCenter.x * toCenter.x + toCenter.z * toCenter.z);
+
+            if (horizDist > 1.8) {
+                Vec3 horizDir = new Vec3(toCenter.x, 0, toCenter.z).normalize();
+                // Luc xoay xoan oc + hut manh dan vao tam
+                Vec3 swirl = new Vec3(-horizDir.z, 0, horizDir.x).scale(0.32);
+                double pullSpeed = 0.48 + progress * 0.52 + Math.min(0.45, horizDist * 0.03);
+                // Nang nhe len de khong bi vuong bac block khi bi hut
+                double vy = (e.getY() < eyeCenter.y) ? Math.min(0.34, (eyeCenter.y - e.getY()) * 0.28 + 0.12) : -0.05;
+                e.setDeltaMovement(horizDir.scale(pullSpeed).add(swirl).add(0, vy, 0));
+            } else {
+                // Da vao tam: giu xoay chat trong mat bao cho den khoanh khac phat no!
+                double spinAng = pt * 0.55 + e.getId();
+                Vec3 holdVel = new Vec3(
+                        (eyeCenter.x + Math.cos(spinAng) * 0.85 - e.getX()) * 0.45,
+                        (eyeCenter.y + 0.4 - e.getY()) * 0.35,
+                        (eyeCenter.z + Math.sin(spinAng) * 0.85 - e.getZ()) * 0.45
+                );
+                e.setDeltaMovement(holdVel);
+            }
+            e.fallDistance = 0;
+            e.hurtMarked = true;
+            e.setSecondsOnFire(3);
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 4, false, false));
+
+            if (pt % 7 == 0) {
+                e.invulnerableTime = 0;
+                e.hurt(sl.damageSources().playerAttack(player), 2.2F * getDamageMultiplier(player));
+            }
+        }
+
+        // 2) Hat lua, nham thach & tro cuon xoan oc chay vao tam
+        for (int i = 0; i < 6; i++) {
+            double ang = pt * 0.52 + (Math.PI * 2.0 * i) / 6.0;
+            double r = Math.max(1.5, 21.0 * (1.0 - progress * 0.82) + (i % 2) * 2.5);
+            double px = center.x + Math.cos(ang) * r;
+            double pz = center.z + Math.sin(ang) * r;
+            sl.sendParticles(ParticleTypes.FLAME, px, center.y + 0.6 + progress * 2.5, pz, 4, 0.3, 0.3, 0.3, 0.08);
+            sl.sendParticles(ParticleTypes.LAVA, px, center.y + 0.8 + progress * 1.8, pz, 2, 0.25, 0.25, 0.25, 0.1);
+        }
+        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 1.5, center.z, 5, 1.2, 1.2, 1.2, 0.04);
+
+        if (pt % 6 == 0) {
+            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.65F + progress * 0.9F, 8), sl, center, 80.0);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.5F, 0.55F + progress * 0.45F);
+        }
+
+        if (pt >= DOMAIN_PULL_DURATION) {
+            data.setDomainPullTicks(0);
             detonatePunkHazard(player, data);
         }
     }
@@ -905,16 +1001,17 @@ public final class MaguSkillManager {
     private static void detonatePunkHazard(ServerPlayer player, IMaguData data) {
         ServerLevel sl = player.serverLevel();
         Vec3 center = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
+        float mult = getDamageMultiplier(player);
 
-        // Pha 3: Pha huy sau trung tam lanh dia + Sieu Cot Dung Nham xuyen thau troi + Vu No Haki Ba Vuong
+        // Pha 3: Pha huy sau trung tam lanh dia + Sieu Loc Xoay Lua Dung Nham xuyen troi + Vu No Haki Ba Vuong!
         VolcanicTerrainDestroyer.carveVolcanicCrater(sl, center, 15.5, 3.5, 0.32F, 0.06F);
-        MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_VOLCANO_PILLAR, center, new Vec3(0, 1, 0), 7.5F, 28.0F, 38);
+        MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_VOLCANO_PILLAR, center, new Vec3(0, 1, 0), 8.2F, 30.0F, 42);
         MaguNetwork.sendNear(
                 new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, center.x, center.y + 2.0, center.z, 26.0F, 34),
                 sl, center, 160.0
         );
         MaguNetwork.sendNear(
-                new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, center.x, center.y + 1.0, center.z, 14.0F, 30),
+                new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, center.x, center.y + 1.0, center.z, 14.5F, 32),
                 sl, center, 160.0
         );
 
@@ -928,15 +1025,16 @@ public final class MaguSkillManager {
         AABB finBox = new AABB(center, center).inflate(25.0, 18.0, 25.0);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, finBox,
                 en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
-            dealArmorPiercingDamage(sl, player, e, 30.0F, 0.50F);
+            dealArmorPiercingDamage(sl, player, e, 30.0F * mult, 0.50F);
             e.setSecondsOnFire(8);
             Vec3 out = e.position().subtract(center);
             if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
-            e.setDeltaMovement(out.normalize().scale(2.2).add(0, 1.2, 0));
+            e.setDeltaMovement(out.normalize().scale(2.2).add(0, 1.35, 0));
             e.hurtMarked = true;
         }
 
         data.setDomainTicks(0);
+        data.setDomainPullTicks(0);
         MaguCapabilityEvents.syncToAll(player);
     }
 
@@ -1142,6 +1240,7 @@ public final class MaguSkillManager {
             tickRyuseiKazan(player, data);
             tickPunkHazardCast(player, data);
             tickPunkHazardDomain(player, data);
+            tickPunkHazardPull(player, data);
             tickMagmaSurge(player, data);
 
             if (dirty || player.tickCount % 4 == 0) {

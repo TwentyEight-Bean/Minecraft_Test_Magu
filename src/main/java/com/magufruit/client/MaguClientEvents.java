@@ -7,6 +7,7 @@ import com.magufruit.client.render.MaguProceduralMeshes;
 import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.MaguInputC2S;
 import com.magufruit.network.MaguNetwork;
+import com.magufruit.network.RequestOpenConfigC2S;
 import com.magufruit.skill.MaguSkillManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -46,6 +47,11 @@ public final class MaguClientEvents {
         MaguClientVfxState.tick();
 
         if (mc.player == null || mc.screen != null) return;
+
+        // Phim [K]: Mo Bang Dieu Khien Magu bat cu luc nao
+        while (MaguClientRegistry.KEY_CONFIG.consumeClick()) {
+            MaguNetwork.sendToServer(new RequestOpenConfigC2S());
+        }
 
         mc.player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
             if (!data.hasFruit()) {
@@ -93,6 +99,11 @@ public final class MaguClientEvents {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
+
+        // Phim [K]: Mo Bang Dieu Khien Magu bat cu luc nao
+        while (MaguClientRegistry.KEY_CONFIG.consumeClick()) {
+            MaguNetwork.sendToServer(new RequestOpenConfigC2S());
+        }
 
         mc.player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
             if (!data.hasFruit()) return;
@@ -205,7 +216,7 @@ public final class MaguClientEvents {
                     ps.pushPose();
                     ps.translate(fistPos.x, fistPos.y, fistPos.z);
                     MaguProceduralMeshes.orientPoseAlong(ps, look);
-                    MaguProceduralMeshes.renderMagmaFist(ps, buffers, 0.58F + grow * 0.74F, time, 0.96F);
+                    MaguProceduralMeshes.renderMagmaFist(ps, buffers, 0.56F + grow * 0.68F, time, 0.96F);
                     ps.popPose();
                 }
 
@@ -255,11 +266,18 @@ public final class MaguClientEvents {
                 if (data.getDomainTicks() > 0) {
                     Vec3 dCenter = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
                     float prog = Mth.clamp(data.getDomainTicks() / (float) MaguSkillManager.DOMAIN_DURATION, 0.0F, 1.0F);
-                    float cool = prog > 0.88F ? (prog - 0.88F) / 0.12F : 0.0F;
+                    float cool = (data.getDomainPullTicks() > 0) ? 0.0F : (prog > 0.88F ? (prog - 0.88F) / 0.12F : 0.0F);
                     ps.pushPose();
                     ps.translate(dCenter.x, dCenter.y, dCenter.z);
                     MaguProceduralMeshes.renderTerrainMagmaDisc(ps, buffers, mc.level, dCenter, 23.5F, cool, time, 8, 36, true);
                     ps.popPose();
+                }
+
+                // [R] Punk Hazard Pha Hut Xoay Ke Dich Vao Tam Truoc Khi Phat No Xoay Lua!
+                if (data.getDomainPullTicks() > 0) {
+                    Vec3 dCenter = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
+                    float pullProg = Mth.clamp((data.getDomainPullTicks() + pt) / (float) MaguSkillManager.DOMAIN_PULL_DURATION, 0.0F, 1.0F);
+                    MaguProceduralMeshes.renderDomainPullVortex(ps, buffers, dCenter, pullProg, time);
                 }
             });
         }
