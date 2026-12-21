@@ -28,8 +28,11 @@ public class MaguProjectileRenderer extends EntityRenderer<MaguProjectileEntity>
             MaguProceduralMeshes.orientPoseAlong(ps, vel.normalize());
         }
         switch (e.getProjType()) {
-            case MaguProjectileEntity.TYPE_INUGAMI_HOUND ->
-                    MaguProceduralMeshes.renderMagmaHoundHead(ps, buffers, s, time, 1.0F);
+            case MaguProjectileEntity.TYPE_INUGAMI_HOUND -> {
+                    float biteScale = e.isBitingTarget() ? s * 1.18F : s;
+                    float animTime = e.isBitingTarget() ? time * 1.85F : time;
+                    MaguProceduralMeshes.renderMagmaHoundHead(ps, buffers, biteScale, animTime, 1.0F);
+                }
             case MaguProjectileEntity.TYPE_DAI_FUNKA,
                  MaguProjectileEntity.TYPE_RYUSEI_METEOR,
                  MaguProjectileEntity.TYPE_RYUSEI_MEGA ->

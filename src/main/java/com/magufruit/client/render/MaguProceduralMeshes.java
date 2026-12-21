@@ -69,7 +69,8 @@ public final class MaguProceduralMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 1. MAGMA FIST MESH (Textured Basalt Crust + Glowing Scrolling Magma Core)
+    // 1. SLEEK BEVELED MAGMA FIST MESH (Gon nhe, bo canh mem mai de nhin + khe nham thach sang)
+    //    Mac dinh huong doc truc +Z
     // -------------------------------------------------------------------------
     public static void renderMagmaFist(PoseStack ps, MultiBufferSource buffers, float scale, float timeTicks, float alpha) {
         VertexConsumer magmaVc = translucentTex(buffers, TEX_MAGMA_FLOW);
@@ -79,57 +80,64 @@ public final class MaguProceduralMeshes {
         float uvScroll = (timeTicks * 0.025F) % 1.0F;
 
         ps.pushPose();
-        ps.scale(scale, scale, scale);
+        ps.scale(scale * 0.86F, scale * 0.86F, scale * 0.86F);
 
-        // Loi sieu nhiet phat sang ruc ro
-        renderTexturedBox(ps, glowVc, 1.08F, 1.02F, 1.56F, 1.0F, 0.85F, 0.55F, alpha * 0.85F, light, uvScroll, uvScroll);
+        // Co tay thon gon bo vat 8 canh (tapered octagonal forearm)
+        renderBeveledFrustumZ(ps, magmaVc, -0.78F, 0.08F,
+                0.38F, 0.36F, 0.56F, 0.52F, 0.32F,
+                1.0F, 0.96F, 0.90F, alpha, light, uvScroll, -uvScroll * 0.5F);
+        // Vong giap da bazan om gon co tay
+        renderBeveledFrustumZ(ps, basaltVc, -0.68F, -0.05F,
+                0.42F, 0.40F, 0.54F, 0.50F, 0.34F,
+                1.0F, 0.92F, 0.88F, alpha, light, 0.1F, 0.2F);
 
-        // Than nam dam dung nham chay dong (magma_flow.png)
+        // Than nam dam bo canh mem mai (octagon beveled body) + loi phat sang ben trong
+        renderBeveledFrustumZ(ps, glowVc, 0.02F, 1.08F,
+                0.56F, 0.52F, 0.62F, 0.54F, 0.34F,
+                1.0F, 0.86F, 0.52F, alpha * 0.82F, light, uvScroll, uvScroll);
+        renderBeveledFrustumZ(ps, magmaVc, 0.04F, 1.12F,
+                0.60F, 0.56F, 0.66F, 0.58F, 0.36F,
+                1.0F, 0.96F, 0.92F, alpha, light, uvScroll, -uvScroll * 0.6F);
+
+        // Mang giap lung ban tay bo sat gon gang (khong bi lo kho vuong goc)
         ps.pushPose();
-        ps.translate(0, 0, 0.28F);
-        renderTexturedBox(ps, magmaVc, 1.36F, 1.28F, 1.48F, 1.0F, 0.96F, 0.92F, alpha, light, uvScroll, -uvScroll * 0.6F);
+        ps.translate(0.0F, 0.54F, 0.52F);
+        renderBeveledFrustumZ(ps, basaltVc, -0.44F, 0.42F,
+                0.46F, 0.13F, 0.50F, 0.12F, 0.35F,
+                1.0F, 0.92F, 0.88F, alpha, light, 0.2F, 0.1F);
         ps.popPose();
 
-        // 4 dot ngon tay nam dam boc dung nham + khe sang
+        // 4 dot ngon tay bo tron nhe om sat mat truoc nam dam
         for (int k = 0; k < 4; k++) {
-            float kx = -0.44F + k * 0.29F;
+            float kx = -0.39F + k * 0.26F;
+            float protrude = (k == 1 || k == 2) ? 0.06F : 0.0F;
             ps.pushPose();
-            ps.translate(kx, 0.08F, 1.14F);
-            renderTexturedBox(ps, magmaVc, 0.26F, 0.66F, 0.42F, 1.0F, 0.95F, 0.85F, alpha, light, uvScroll + k * 0.17F, uvScroll);
+            ps.translate(kx, 0.04F, 1.04F + protrude);
+            renderBeveledFrustumZ(ps, magmaVc, -0.14F, 0.24F,
+                    0.125F, 0.34F, 0.11F, 0.28F, 0.36F,
+                    1.0F, 0.95F, 0.86F, alpha, light, uvScroll + k * 0.17F, uvScroll);
             ps.popPose();
         }
-        // Ngon cai ep ngang boc da bazan nut
+
+        // Ngon cai bo vat om chéo hong duoi
         ps.pushPose();
-        ps.translate(-0.66F, -0.26F, 0.78F);
-        ps.mulPose(Axis.ZP.rotationDegrees(25.0F));
-        renderTexturedBox(ps, basaltVc, 0.44F, 0.34F, 0.66F, 1.0F, 0.95F, 0.92F, alpha, light, 0, 0);
+        ps.translate(-0.56F, -0.22F, 0.72F);
+        ps.mulPose(Axis.YP.rotationDegrees(18.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(26.0F));
+        renderBeveledFrustumZ(ps, basaltVc, -0.34F, 0.30F,
+                0.20F, 0.18F, 0.16F, 0.15F, 0.36F,
+                1.0F, 0.92F, 0.88F, alpha, light, 0.3F, 0.2F);
         ps.popPose();
 
-        // Cac mang vo da bazan nut khe dung nham (basalt_cracked.png) om go ghe mat ngoai
-        float[][] crustPlates = {
-                {0.0F, 0.68F, 0.22F, 0.86F, 0.18F, 0.94F},
-                {0.70F, 0.10F, 0.12F, 0.20F, 0.78F, 0.88F},
-                {-0.70F, 0.15F, 0.04F, 0.20F, 0.72F, 0.84F},
-                {0.04F, -0.66F, 0.18F, 0.84F, 0.18F, 0.92F},
-                {0.0F, 0.18F, -0.78F, 0.96F, 0.82F, 0.30F}
-        };
-        for (int idx = 0; idx < crustPlates.length; idx++) {
-            float[] p = crustPlates[idx];
-            ps.pushPose();
-            ps.translate(p[0], p[1], p[2]);
-            renderTexturedBox(ps, basaltVc, p[3], p[4], p[5], 1.0F, 0.92F, 0.88F, alpha, light, idx * 0.23F, idx * 0.15F);
-            ps.popPose();
-        }
-
-        // Giot nham thach nong chay ri xuong
-        for (int i = 0; i < 4; i++) {
-            float dropCycle = ((timeTicks * 0.075F + i * 0.25F) % 1.0F);
-            float dx = -0.45F + i * 0.30F;
-            float dy = -0.68F - dropCycle * 0.95F;
-            float dz = 0.05F + i * 0.28F;
+        // 3 giot nham thach nho ri xuong tinh te
+        for (int i = 0; i < 3; i++) {
+            float dropCycle = ((timeTicks * 0.075F + i * 0.33F) % 1.0F);
+            float dx = (i - 1) * 0.30F;
+            float dy = -0.58F - dropCycle * 0.78F;
+            float dz = 0.20F + i * 0.26F;
             ps.pushPose();
             ps.translate(dx, dy, dz);
-            renderTexturedBox(ps, glowVc, 0.15F, 0.30F, 0.15F, 1.0F, 0.75F, 0.25F, alpha * (1.0F - dropCycle), light, 0, dropCycle);
+            renderSphere(ps, glowVc, 0.10F * (1.0F - dropCycle * 0.45F), 6, 8, 1.0F, 0.76F, 0.28F, alpha * (1.0F - dropCycle), light);
             ps.popPose();
         }
 
@@ -137,10 +145,10 @@ public final class MaguProceduralMeshes {
     }
 
     // -------------------------------------------------------------------------
-    // 2. COLOSSAL TERRIFYING MAGMA HOUND HEAD ([C] Inugami Guren)
-    //    Thiet ke lai 100%: Soi Dia Nguc khong lo uy luc (may chau du ton, mat ruc keo vet lua,
-    //    mom dai co mui & khe nut, ham ha 38 do lo hong lo nham thach + luoi lua, 12 rang nanh,
-    //    tai soi nhon & bom gai da bazan + co nham thach chay ruc!)
+    // 2. COLOSSAL SCULPTED MAGMA HOUND HEAD ([C] Inugami Guren)
+    //    Bo vat canh mem mai (8-sided tapered frustums) nhung van giu tron do sac sao,
+    //    goc canh uy luc cua Soi Dia Nguc (hop so thon, go ma sac, may chau du ton,
+    //    mom bo vat thon ve mui, 12 rang nanh, ham ha 38 do, tai vuot nguoc & bom gai)!
     // -------------------------------------------------------------------------
     public static void renderMagmaHoundHead(PoseStack ps, MultiBufferSource buffers, float scale, float timeTicks, float alpha) {
         VertexConsumer basaltVc = translucentTex(buffers, TEX_BASALT_CRACKED);
@@ -150,166 +158,193 @@ public final class MaguProceduralMeshes {
         int light = LightTexture.FULL_BRIGHT;
 
         float scroll = (timeTicks * 0.032F) % 1.0F;
-        // Ham ha rong du ton (22 -> 38 do) gam gu
         float jawOpen = 24.0F + 13.0F * Mth.sin(timeTicks * 0.38F);
 
         ps.pushPose();
         ps.scale(scale, scale, scale);
 
-        // === (A) HOP SO SOI + GO MA GOC CANH (Da bazan nut khe dung nham) ===
-        renderTexturedBox(ps, basaltVc, 1.24F, 0.96F, 1.28F, 1.0F, 0.92F, 0.88F, alpha, light, 0.0F, scroll * 0.2F);
-        // Lop nham thach soi chay lo ra tu ben trong so
-        renderTexturedBox(ps, magmaVc, 1.12F, 0.88F, 1.18F, 1.0F, 0.96F, 0.90F, alpha, light, scroll, scroll);
+        // === (A) HOP SO SOI BO VAT MEM MAI NHUNG GOC CANH (Tapered Beveled Cranium) ===
+        // Phan sau so rong -> thon dan ve phia mat (Z: -0.68 -> +0.62)
+        renderBeveledFrustumZ(ps, basaltVc, -0.68F, 0.62F,
+                0.68F, 0.54F, 0.56F, 0.46F, 0.34F,
+                1.0F, 0.92F, 0.88F, alpha, light, 0.0F, scroll * 0.2F);
+        // Loi nham thach soi chay an hien trong so
+        renderBeveledFrustumZ(ps, magmaVc, -0.62F, 0.58F,
+                0.62F, 0.48F, 0.52F, 0.42F, 0.34F,
+                1.0F, 0.96F, 0.90F, alpha, light, scroll, scroll);
 
-        // Go ma & xuong ham tren nhon ra 2 ben (tao dang mat soi hung du)
+        // Cap xuong go ma vuot cheo sac canh 2 ben (bo vat canh ngoai nhung mui sac)
         for (int s = -1; s <= 1; s += 2) {
             ps.pushPose();
-            ps.translate(s * 0.62F, -0.10F, 0.18F);
-            ps.mulPose(Axis.YP.rotationDegrees(s * 20.0F));
-            ps.mulPose(Axis.ZP.rotationDegrees(-s * 12.0F));
-            renderTexturedBox(ps, basaltVc, 0.38F, 0.56F, 0.92F, 1.0F, 0.90F, 0.86F, alpha, light, 0.3F, 0.2F);
+            ps.translate(s * 0.56F, -0.06F, 0.08F);
+            ps.mulPose(Axis.YP.rotationDegrees(s * 22.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(-s * 14.0F));
+            renderBeveledFrustumZ(ps, basaltVc, -0.42F, 0.46F,
+                    0.22F, 0.30F, 0.14F, 0.18F, 0.34F,
+                    1.0F, 0.90F, 0.86F, alpha, light, 0.3F, 0.2F);
             ps.popPose();
         }
 
-        // === (B) CAP MAY CHAU DU TON + MAT QUY VANG TRANG KEO VET LUA ===
+        // === (B) CAP MAY CHAU SAC LEM + MAT QUY VANG TRANG KEO VET LUA ===
         for (int s = -1; s <= 1; s += 2) {
-            // Xuong may da bazan cheo xuong giua tran (bieu cam gian du, uy ap)
+            // Xuong may bo vat cheo xuong giua tran tao than thai uy ap
             ps.pushPose();
-            ps.translate(s * 0.36F, 0.38F, 0.56F);
+            ps.translate(s * 0.34F, 0.34F, 0.48F);
             ps.mulPose(Axis.ZP.rotationDegrees(-s * 24.0F));
-            ps.mulPose(Axis.YP.rotationDegrees(s * 14.0F));
-            renderTexturedBox(ps, basaltVc, 0.52F, 0.18F, 0.44F, 0.95F, 0.85F, 0.82F, alpha, light, 0.1F, 0.1F);
+            ps.mulPose(Axis.YP.rotationDegrees(s * 16.0F));
+            renderBeveledFrustumZ(ps, basaltVc, -0.22F, 0.24F,
+                    0.28F, 0.095F, 0.22F, 0.075F, 0.32F,
+                    0.95F, 0.85F, 0.82F, alpha, light, 0.1F, 0.1F);
             ps.popPose();
 
-            // Mat ruc vang-trang sieu nhiet (RenderType.eyes phat sang gat duoi lop may toi)
+            // Mat ruc vang-trang sieu nhiet (hinh thoi sac) + vet lua thai duong
             ps.pushPose();
-            ps.translate(s * 0.38F, 0.20F, 0.64F);
+            ps.translate(s * 0.36F, 0.18F, 0.58F);
             ps.mulPose(Axis.ZP.rotationDegrees(-s * 22.0F));
-            ps.mulPose(Axis.YP.rotationDegrees(s * 16.0F));
-            renderTexturedBox(ps, glowVc, 0.36F, 0.13F, 0.16F, 1.0F, 0.98F, 0.82F, alpha, light, scroll, 0);
-            // Vet lua mat keo dai ve phia thai duong chuan anime
-            ps.translate(s * 0.26F, 0.06F, -0.34F);
+            ps.mulPose(Axis.YP.rotationDegrees(s * 18.0F));
+            renderBeveledFrustumZ(ps, glowVc, -0.08F, 0.10F,
+                    0.20F, 0.065F, 0.14F, 0.05F, 0.35F,
+                    1.0F, 0.98F, 0.82F, alpha, light, scroll, 0);
+            ps.translate(s * 0.24F, 0.06F, -0.34F);
             ps.mulPose(Axis.YP.rotationDegrees(-s * 28.0F));
-            renderTexturedBox(ps, auraVc, 0.14F, 0.18F, 0.68F, 1.0F, 0.55F, 0.08F, alpha * 0.88F, light, 0, -scroll * 2.0F);
+            renderBeveledFrustumZ(ps, auraVc, -0.36F, 0.32F,
+                    0.05F, 0.07F, 0.10F, 0.12F, 0.35F,
+                    1.0F, 0.55F, 0.08F, alpha * 0.88F, light, 0, -scroll * 2.0F);
             ps.popPose();
         }
 
-        // === (C) MOM SOI DAI, SONG MUI DA BAZAN & LO MUI PHUN LUA ===
-        // Song mom tren thon dan ve truoc
+        // === (C) MOM SOI BO VAT THON DAI + SONG MUI BAZAN & LO MUI PHUN LUA ===
+        // Mom tren thon dan mem mai tu goc mat (Z=0.50) ra dau mui (Z=1.72)
         ps.pushPose();
-        ps.translate(0, 0.08F, 1.06F);
-        renderTexturedBox(ps, magmaVc, 0.80F, 0.46F, 1.18F, 1.0F, 0.96F, 0.90F, alpha, light, scroll, scroll * 0.8F);
-        // Lop giap song mui da bazan den chay doc tren mom
-        ps.translate(0, 0.24F, 0.04F);
-        ps.mulPose(Axis.XP.rotationDegrees(7.0F));
-        renderTexturedBox(ps, basaltVc, 0.66F, 0.18F, 1.24F, 1.0F, 0.92F, 0.88F, alpha, light, 0.2F, 0.5F);
-        // Chot mui soi den nham
-        ps.translate(0, -0.08F, 0.66F);
-        renderTexturedBox(ps, basaltVc, 0.42F, 0.24F, 0.24F, 0.85F, 0.78F, 0.78F, alpha, light, 0, 0);
-        // 2 lo mui ruc sang cam-vang
+        ps.translate(0.0F, 0.07F, 0.0F);
+        renderBeveledFrustumZ(ps, magmaVc, 0.50F, 1.72F,
+                0.44F, 0.25F, 0.26F, 0.16F, 0.36F,
+                1.0F, 0.96F, 0.90F, alpha, light, scroll, scroll * 0.8F);
+        // Song mui da bazan bo cong nhe chay doc tren mom
+        ps.pushPose();
+        ps.translate(0.0F, 0.21F, 1.08F);
+        ps.mulPose(Axis.XP.rotationDegrees(6.5F));
+        renderBeveledFrustumZ(ps, basaltVc, -0.58F, 0.62F,
+                0.34F, 0.10F, 0.22F, 0.075F, 0.36F,
+                1.0F, 0.92F, 0.88F, alpha, light, 0.2F, 0.5F);
+        ps.popPose();
+        // Chot mui soi bo tron sac net
+        ps.pushPose();
+        ps.translate(0.0F, 0.09F, 1.74F);
+        renderBeveledFrustumZ(ps, basaltVc, -0.10F, 0.12F,
+                0.22F, 0.12F, 0.16F, 0.09F, 0.38F,
+                0.85F, 0.78F, 0.78F, alpha, light, 0, 0);
         for (int s = -1; s <= 1; s += 2) {
             ps.pushPose();
-            ps.translate(s * 0.14F, 0.02F, 0.11F);
-            renderTexturedBox(ps, glowVc, 0.09F, 0.08F, 0.06F, 1.0F, 0.88F, 0.45F, alpha, light, 0, 0);
+            ps.translate(s * 0.10F, 0.02F, 0.10F);
+            renderSphere(ps, glowVc, 0.045F, 5, 6, 1.0F, 0.88F, 0.45F, alpha, light);
             ps.popPose();
         }
         ps.popPose();
+        ps.popPose();
 
         // === (D) 6 RANG NANH HAM TREN SAC NHON PHAT SANG ===
-        // 2 nanh chinh cuc to o dau mom
         for (int s = -1; s <= 1; s += 2) {
             ps.pushPose();
-            ps.translate(s * 0.30F, -0.14F, 1.50F);
+            ps.translate(s * 0.25F, -0.09F, 1.50F);
             ps.mulPose(Axis.XP.rotationDegrees(170.0F));
-            renderPyramidSpike(ps, glowVc, 0.12F, 0.48F, 1.0F, 0.96F, 0.72F, alpha, light);
+            renderPyramidSpike(ps, glowVc, 0.105F, 0.46F, 1.0F, 0.96F, 0.72F, alpha, light);
             ps.popPose();
-            // 4 rang ham sac nhon doc hai ben mep tren
             for (int m = 0; m < 2; m++) {
                 ps.pushPose();
-                ps.translate(s * 0.34F, -0.14F, 1.10F - m * 0.34F);
+                ps.translate(s * 0.30F, -0.10F, 1.12F - m * 0.32F);
                 ps.mulPose(Axis.XP.rotationDegrees(176.0F));
-                renderPyramidSpike(ps, glowVc, 0.09F, 0.34F - m * 0.04F, 1.0F, 0.68F, 0.22F, alpha, light);
+                renderPyramidSpike(ps, glowVc, 0.085F, 0.33F - m * 0.04F, 1.0F, 0.68F, 0.22F, alpha, light);
                 ps.popPose();
             }
         }
 
         // === (E) HONG LO NHAM THACH PHAT SANG RUC BEN TRONG MIENG ===
         ps.pushPose();
-        ps.translate(0, -0.22F, 0.62F);
-        renderTexturedBox(ps, glowVc, 0.70F, 0.50F, 0.88F, 1.0F, 0.92F, 0.58F, alpha, light, scroll * 1.4F, scroll);
+        ps.translate(0, -0.18F, 0.60F);
+        renderBeveledFrustumZ(ps, glowVc, -0.38F, 0.42F,
+                0.38F, 0.26F, 0.28F, 0.20F, 0.36F,
+                1.0F, 0.92F, 0.58F, alpha, light, scroll * 1.4F, scroll);
         ps.popPose();
 
-        // === (F) HAM DUOI HA RONG + 6 RANG NANH DUOI + LUOI DUNG NHAM ===
+        // === (F) HAM DUOI BO VAT THON NHON HA RONG + 6 RANG NANH + LUOI LUA ===
         ps.pushPose();
-        ps.translate(0, -0.32F, 0.38F);
+        ps.translate(0, -0.28F, 0.36F);
         ps.mulPose(Axis.XP.rotationDegrees(jawOpen));
-        ps.translate(0, -0.06F, 0.62F);
-        // Xuong ham duoi boc da bazan & khe dung nham
-        renderTexturedBox(ps, basaltVc, 0.74F, 0.28F, 1.24F, 1.0F, 0.90F, 0.86F, alpha, light, 0.4F, 0.2F);
-        renderTexturedBox(ps, magmaVc, 0.62F, 0.18F, 1.12F, 1.0F, 0.95F, 0.88F, alpha, light, scroll, 0);
-        // Luoi nham thach uon cong phat sang
+        // Xuong ham duoi bo vat thon dan ve cam
+        renderBeveledFrustumZ(ps, basaltVc, 0.0F, 1.26F,
+                0.38F, 0.16F, 0.22F, 0.11F, 0.36F,
+                1.0F, 0.90F, 0.86F, alpha, light, 0.4F, 0.2F);
+        renderBeveledFrustumZ(ps, magmaVc, 0.06F, 1.18F,
+                0.32F, 0.11F, 0.18F, 0.08F, 0.36F,
+                1.0F, 0.95F, 0.88F, alpha, light, scroll, 0);
+        // Luoi dung nham uon cong
         ps.pushPose();
-        ps.translate(0, 0.15F, 0.12F);
+        ps.translate(0, 0.12F, 0.58F);
         ps.mulPose(Axis.XP.rotationDegrees(-8.0F));
-        renderTexturedBox(ps, glowVc, 0.34F, 0.09F, 0.85F, 1.0F, 0.58F, 0.12F, alpha, light, 0, -scroll * 2.0F);
+        renderBeveledFrustumZ(ps, glowVc, -0.38F, 0.42F,
+                0.18F, 0.05F, 0.10F, 0.035F, 0.36F,
+                1.0F, 0.58F, 0.12F, alpha, light, 0, -scroll * 2.0F);
         ps.popPose();
-        // 2 nanh duoi cuc dai + 4 rang ham duoi
+        // 6 rang nanh ham duoi
         for (int s = -1; s <= 1; s += 2) {
             ps.pushPose();
-            ps.translate(s * 0.26F, 0.12F, 0.46F);
+            ps.translate(s * 0.21F, 0.10F, 1.04F);
             ps.mulPose(Axis.XP.rotationDegrees(10.0F));
-            renderPyramidSpike(ps, glowVc, 0.10F, 0.42F, 1.0F, 0.96F, 0.72F, alpha, light);
+            renderPyramidSpike(ps, glowVc, 0.09F, 0.40F, 1.0F, 0.96F, 0.72F, alpha, light);
             ps.popPose();
             for (int m = 0; m < 2; m++) {
                 ps.pushPose();
-                ps.translate(s * 0.29F, 0.12F, 0.10F - m * 0.30F);
-                renderPyramidSpike(ps, glowVc, 0.08F, 0.28F, 1.0F, 0.62F, 0.18F, alpha, light);
+                ps.translate(s * 0.25F, 0.10F, 0.70F - m * 0.28F);
+                renderPyramidSpike(ps, glowVc, 0.075F, 0.27F, 1.0F, 0.62F, 0.18F, alpha, light);
                 ps.popPose();
             }
         }
         ps.popPose();
 
-        // === (G) CAP TAI SOI DAI VUOT NGUOC VE SAU ===
+        // === (G) CAP TAI SOI DAI SAC VUOT NGUOC VE SAU ===
         for (int s = -1; s <= 1; s += 2) {
             ps.pushPose();
-            ps.translate(s * 0.48F, 0.48F, -0.22F);
+            ps.translate(s * 0.46F, 0.44F, -0.22F);
             ps.mulPose(Axis.XP.rotationDegrees(-34.0F));
             ps.mulPose(Axis.ZP.rotationDegrees(-s * 18.0F));
-            renderTexturedPyramidSpike(ps, basaltVc, 0.26F, 1.08F, 1.0F, 0.90F, 0.86F, alpha, light);
-            // Loi tai trong phat sang nham thach
-            ps.translate(0, 0.12F, 0.08F);
-            renderPyramidSpike(ps, glowVc, 0.12F, 0.68F, 1.0F, 0.55F, 0.08F, alpha * 0.9F, light);
+            renderTexturedPyramidSpike(ps, basaltVc, 0.24F, 1.06F, 1.0F, 0.90F, 0.86F, alpha, light);
+            ps.translate(0, 0.12F, 0.07F);
+            renderPyramidSpike(ps, glowVc, 0.11F, 0.66F, 1.0F, 0.55F, 0.08F, alpha * 0.9F, light);
             ps.popPose();
         }
 
-        // === (H) BOM GAI DA BAZAN & VONG LUA PHUN RUC QUANH CO SOI ===
+        // === (H) BOM GAI DA BAZAN & CO NHAM THACH BO TRON CHAY CUON PHIA SAU ===
         int maneSpikes = 10;
         for (int i = 0; i < maneSpikes; i++) {
             float ang = (float) (2.0 * Math.PI * i / maneSpikes);
             ps.pushPose();
-            ps.translate(Mth.cos(ang) * 0.72F, Mth.sin(ang) * 0.62F, -0.45F);
+            ps.translate(Mth.cos(ang) * 0.68F, Mth.sin(ang) * 0.58F, -0.45F);
             ps.mulPose(Axis.ZP.rotation(ang - (float) (Math.PI * 0.5)));
             ps.mulPose(Axis.XP.rotationDegrees(-46.0F));
             float spikeLen = 0.72F + (i % 2) * 0.30F;
-            renderTexturedPyramidSpike(ps, (i % 2 == 0) ? basaltVc : magmaVc, 0.22F, spikeLen, 1.0F, 0.92F, 0.85F, alpha, light);
+            renderTexturedPyramidSpike(ps, (i % 2 == 0) ? basaltVc : magmaVc, 0.21F, spikeLen, 1.0F, 0.92F, 0.85F, alpha, light);
             ps.popPose();
         }
 
-        // Lop Aura lua boc quanh co & duoi nham thach chay cuon phia sau
+        // Aura lua & co nham thach bo tron chay cuon phia sau
         ps.pushPose();
-        ps.translate(0, 0, -0.62F);
+        ps.translate(0, 0, -0.60F);
         ps.mulPose(Axis.XP.rotationDegrees(90.0F));
-        renderScrollingCylinderY(ps, auraVc, 0.0F, 2.8F, 0.98F, 0.28F, 14,
+        renderScrollingCylinderY(ps, auraVc, 0.0F, 2.8F, 0.95F, 0.26F, 14,
                 1.0F, 0.72F, 0.28F, alpha * 0.85F, -scroll * 2.5F, 2.0F);
         ps.popPose();
 
-        // Loi co nham thach dac chay cuon phia sau
-        for (int t = 1; t <= 4; t++) {
-            float sway = Mth.sin(timeTicks * 0.42F - t * 0.75F) * 0.16F * t;
-            float w = Math.max(0.32F, 1.08F - t * 0.19F);
+        // Co nham thach thon muot 3 doan bo vat
+        for (int t = 0; t < 3; t++) {
+            float sway = Mth.sin(timeTicks * 0.42F - t * 0.8F) * 0.14F * (t + 1);
+            float r0 = 0.56F - t * 0.14F;
+            float r1 = 0.42F - t * 0.11F;
             ps.pushPose();
-            ps.translate(sway, 0.04F * t, -0.78F - t * 0.64F);
-            renderTexturedBox(ps, magmaVc, w, w * 0.88F, 0.70F, 1.0F, 0.94F, 0.88F, alpha * (1.0F - t * 0.12F), light, scroll, -scroll * 1.4F);
+            ps.translate(sway, 0.03F * t, -0.68F - t * 0.72F);
+            renderBeveledFrustumZ(ps, magmaVc, -0.74F, 0.04F,
+                    r1, r1 * 0.90F, r0, r0 * 0.90F, 0.38F,
+                    1.0F, 0.94F, 0.88F, alpha * (1.0F - t * 0.15F), light, scroll, -scroll * 1.4F);
             ps.popPose();
         }
 
@@ -594,17 +629,17 @@ public final class MaguProceduralMeshes {
     }
 
     private static float sampleSurfaceOffset(Level level, Vec3 center, float dx, float dz) {
-        if (level == null) return 0.05F;
+        if (level == null) return 0.07F;
         int bx = Mth.floor(center.x + dx);
         int bz = Mth.floor(center.z + dz);
         int baseY = Mth.floor(center.y);
-        for (int dy = 3; dy >= -3; dy--) {
+        for (int dy = 4; dy >= -4; dy--) {
             BlockPos p = new BlockPos(bx, baseY + dy, bz);
-            if (!level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()) {
-                return (float) ((p.getY() + 1.04) - center.y);
+            if (level.getBlockState(p).blocksMotion() && !level.getBlockState(p.above()).blocksMotion()) {
+                return (float) ((p.getY() + 1.07) - center.y);
             }
         }
-        return 0.05F;
+        return 0.07F;
     }
 
     // -------------------------------------------------------------------------
@@ -1028,6 +1063,196 @@ public final class MaguProceduralMeshes {
         vc.vertex(m, x1, y1, z1).color(r, g, b, a).uv(1.0F + uOff, vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, nx, ny, nz).endVertex();
         vc.vertex(m, x2, y2, z2).color(r, g, b, a).uv(1.0F + uOff, 1.0F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, nx, ny, nz).endVertex();
         vc.vertex(m, x3, y3, z3).color(r, g, b, a).uv(uOff, 1.0F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, nx, ny, nz).endVertex();
+    }
+
+
+    /**
+     * Vu no dung nham 3D da lop cuc uy luc (dung cho [Z] Dai Funka, [C], [V], [R]):
+     *  - Vom nham thach cuon + loi plasma vang trang choi loa + vong lua phun + 2 song nhiet mat dat!
+     */
+
+    /**
+     * Hieu ung 3D Pha Gong Tu Luc & Dam 2 Tay Xuong Dat cho Ultimate [R] Punk Hazard:
+     *  - 2 Nam Dam Dung Nham Khong Lo boc ca 2 tay (gio cao luc gong -> dap thang xuong dat luc nen!)
+     *  - Cot Xoay Aura Nham Thach & Lua cuon manh quanh nguoi choi
+     *  - Vong Tron Thuc Tinh mo rong dan ra 23 block bao hieu dau truong sap san bang
+     *  - Set Haki Ba Vuong den-do nhay lach tach khap nguoi + 8 tang da bazan xoay quanh voi toc do tang dan!
+     */
+    public static void renderUltimateChargeAura(PoseStack ps, MultiBufferSource buffers,
+                                                Vec3 playerPos, Vec3 groundCenter, Vec3 look,
+                                                float progress, float timeTicks) {
+        VertexConsumer auraVc = emissiveGlow(buffers, TEX_MAGMA_AURA);
+        VertexConsumer coreVc = emissiveGlow(buffers, TEX_MAGMA_CORE);
+        VertexConsumer basaltVc = translucentTex(buffers, TEX_BASALT_CRACKED);
+
+        Vec3 horiz = new Vec3(look.x, 0, look.z);
+        if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
+        horiz = horiz.normalize();
+        Vec3 right = horiz.cross(new Vec3(0, 1, 0)).normalize();
+
+        boolean slamming = progress > 0.625F; // Ticks 21..32
+        float chargeP = Mth.clamp(progress / 0.625F, 0.0F, 1.0F);
+        float slamP = slamming ? Mth.clamp((progress - 0.625F) / 0.375F, 0.0F, 1.0F) : 0.0F;
+        float scrollUp = -(timeTicks * 0.12F) % 1.0F;
+
+        // 1) 2 NAM DAM DUNG NHAM KHONG LO BOC CA 2 TAY CASTER
+        float fistScale = 0.72F + chargeP * 0.58F;
+        for (int s = -1; s <= 1; s += 2) {
+            Vec3 handOffset;
+            Vec3 fistDir;
+            if (!slamming) {
+                // Gio cao 2 ben vai, rung len vi ap luc nhiet cuc dai
+                float tremor = Mth.sin(timeTicks * 2.4F + s) * 0.08F;
+                handOffset = right.scale(s * (0.85 + chargeP * 0.35))
+                        .add(0, 1.75 + chargeP * 0.75 + tremor, 0)
+                        .add(horiz.scale(0.15));
+                fistDir = new Vec3(right.x * s * 0.25, 1.0, right.z * s * 0.25).normalize();
+            } else {
+                // Dap manh 2 nam dam dung nham lao thang xuong mat dat phia truoc!
+                double yDrop = Mth.lerp(slamP * slamP, 2.35, 0.35);
+                handOffset = right.scale(s * Mth.lerp(slamP, 1.1, 0.52))
+                        .add(0, yDrop, 0)
+                        .add(horiz.scale(Mth.lerp(slamP, 0.25, 0.95)));
+                fistDir = new Vec3(horiz.x * 0.35, -1.0, horiz.z * 0.35).normalize();
+            }
+            ps.pushPose();
+            Vec3 fp = playerPos.add(handOffset);
+            ps.translate(fp.x, fp.y, fp.z);
+            orientPoseAlong(ps, fistDir);
+            renderMagmaFist(ps, buffers, fistScale, timeTicks, 0.96F);
+            ps.popPose();
+        }
+
+        // 2) COT XOAY AURA NHAM THACH BUNG CHAY QUANH CASTER
+        ps.pushPose();
+        ps.translate(playerPos.x, playerPos.y - 0.2, playerPos.z);
+        float auraR = 1.45F + chargeP * 1.15F;
+        float auraH = 3.6F + chargeP * 4.2F;
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 16.0F));
+        renderScrollingCylinderY(ps, auraVc, 0.0F, auraH, auraR, auraR * 1.35F, 18,
+                1.0F, 0.74F, 0.26F, 0.85F, scrollUp, 1.8F);
+        ps.popPose();
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(-timeTicks * 11.0F));
+        renderScrollingCylinderY(ps, coreVc, 0.0F, auraH * 0.75F, auraR * 0.62F, auraR * 0.88F, 14,
+                1.0F, 0.90F, 0.52F, 0.75F, scrollUp * 1.4F, 1.4F);
+        ps.popPose();
+
+        // 8 tang da bazan nut bay xoay tang toc quanh nguoi
+        for (int i = 0; i < 8; i++) {
+            float speed = 0.14F + progress * 0.24F;
+            float ang = timeTicks * speed + (float) (2.0 * Math.PI * i / 8.0);
+            float rad = 1.9F + (i % 2) * 0.75F - progress * 0.45F;
+            float ry = 0.65F + (i % 4) * 0.72F + Mth.sin(timeTicks * 0.25F + i) * 0.25F;
+            ps.pushPose();
+            ps.translate(Mth.cos(ang) * rad, ry, Mth.sin(ang) * rad);
+            ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 14.0F + i * 45F));
+            ps.mulPose(Axis.XP.rotationDegrees(timeTicks * 10.0F));
+            renderTexturedBox(ps, basaltVc, 0.42F, 0.34F, 0.38F, 1.0F, 0.92F, 0.88F, 0.96F, LightTexture.FULL_BRIGHT, i * 0.2F, i * 0.3F);
+            ps.popPose();
+        }
+        ps.popPose();
+
+        // 3) VONG TRON THUC TINH MO RONG TREN MAT DAT BAO HIEU BAN KINH 23 BLOCK SAP SAN BANG!
+        float ringR = 2.8F + progress * 20.5F;
+        renderJaggedShockwaveRing(ps, coreVc, groundCenter.add(0, 0.12, 0), ringR, 0.88F, 1.0F, 0.48F, 0.08F, 77L);
+        renderJaggedShockwaveRing(ps, emissiveGlow(buffers, TEX_HAKI_GLOW), groundCenter.add(0, 0.18, 0),
+                ringR * 0.72F, 0.82F, 1.0F, 0.04F, 0.16F, 99L);
+
+        // 4) SET HAKI BA VUONG DEN-DO NHAY LACH TACH KHAP CO THE LUC GONG
+        renderMeigoHandHaki(ps, buffers, playerPos.add(0, 1.25, 0), timeTicks * 1.4F);
+    }
+
+    public static void renderMagmaExplosionBurst(PoseStack ps, MultiBufferSource buffers,
+                                                 Vec3 pos, float radius, float progress, float timeTicks) {
+        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
+        float swell = 0.20F + Mth.sin(Mth.clamp(progress * 1.15F, 0.0F, 1.0F) * (float) (Math.PI * 0.62)) * 0.92F;
+        float r = radius * swell;
+
+        ps.pushPose();
+        ps.translate(pos.x, pos.y + 0.45, pos.z);
+        // Lop ngoai: cau nham thach cuon xoay
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 12.0F));
+        renderSphere(ps, translucentTex(buffers, TEX_MAGMA_FLOW),
+                r, 12, 16, 1.0F, 0.92F, 0.85F, fade * 0.85F, LightTexture.FULL_BRIGHT);
+        // Lop loi: plasma vang-cam phat sang additive ruc chay
+        renderSphere(ps, emissiveGlow(buffers, TEX_MAGMA_CORE),
+                r * 0.78F, 10, 14, 1.0F, 0.90F, 0.52F, fade * 0.96F, LightTexture.FULL_BRIGHT);
+        ps.popPose();
+
+        // Vong lua phun trao (magma_aura) dang len quanh qua cau no
+        float auraH = r * (0.85F + progress * 0.95F);
+        renderScrollingCylinderY(ps, emissiveGlow(buffers, TEX_MAGMA_AURA),
+                -0.2F, auraH, r * 0.92F, r * 1.25F, 16,
+                1.0F, 0.68F, 0.22F, fade * 0.78F, -(timeTicks * 0.12F) % 1.0F, 1.4F);
+        ps.popPose();
+
+        // 2 vong song nhiet rach xe gian no sat mat dat
+        VertexConsumer glowVc = emissiveGlow(buffers, TEX_MAGMA_CORE);
+        float ring1 = radius * (0.35F + progress * 1.35F);
+        float ring2 = radius * (0.20F + progress * 1.05F);
+        renderJaggedShockwaveRing(ps, glowVc, pos.add(0, 0.12, 0), ring1, fade * 0.88F, 1.0F, 0.52F, 0.10F, 19L);
+        renderJaggedShockwaveRing(ps, glowVc, pos.add(0, 0.22, 0), ring2, fade * 0.95F, 1.0F, 0.92F, 0.58F, 41L);
+    }
+
+    /**
+     * Khoi lang tru bat giac bo vat canh (8-sided chamfered/beveled tapered frustum doc truc Z):
+     * Giup nam dam [Z] va dau cho soi [C] bo canh mem mai gon dep ma van giu duong net sac sao goc canh!
+     */
+    public static void renderBeveledFrustumZ(PoseStack ps, VertexConsumer vc,
+                                             float z0, float z1,
+                                             float rx0, float ry0, float rx1, float ry1,
+                                             float bevelRatio,
+                                             float r, float g, float b, float a, int light,
+                                             float uOff, float vOff) {
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        float c = Mth.clamp(1.0F - bevelRatio, 0.35F, 0.92F);
+        // 8 dinh cua hinh chu nhat bo vat 4 goc (chamfered octagon)
+        float[][] profile = {
+                { c,  1.0F}, { 1.0F,  c}, { 1.0F, -c}, { c, -1.0F},
+                {-c, -1.0F}, {-1.0F, -c}, {-1.0F,  c}, {-c,  1.0F}
+        };
+
+        // 8 mat ben bo vat
+        for (int i = 0; i < 8; i++) {
+            int j = (i + 1) % 8;
+            float px0 = profile[i][0], py0 = profile[i][1];
+            float px1 = profile[j][0], py1 = profile[j][1];
+            float nx = (px0 + px1) * 0.5F;
+            float ny = (py0 + py1) * 0.5F;
+            float shade = 0.82F + 0.18F * Math.max(-0.5F, ny);
+            float u0 = uOff + (i / 8.0F) * 2.0F;
+            float u1 = uOff + ((i + 1) / 8.0F) * 2.0F;
+
+            vc.vertex(m, px0 * rx0, py0 * ry0, z0).color(r * shade, g * shade, b * shade, a).uv(u0, vOff)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, nx, ny, 0).endVertex();
+            vc.vertex(m, px1 * rx0, py1 * ry0, z0).color(r * shade, g * shade, b * shade, a).uv(u1, vOff)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, nx, ny, 0).endVertex();
+            vc.vertex(m, px1 * rx1, py1 * ry1, z1).color(r * shade, g * shade, b * shade, a).uv(u1, vOff + 1.0F)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, nx, ny, 0).endVertex();
+            vc.vertex(m, px0 * rx1, py0 * ry1, z1).color(r * shade, g * shade, b * shade, a).uv(u0, vOff + 1.0F)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, nx, ny, 0).endVertex();
+        }
+
+        // Nap mat truoc (z1) va mat sau (z0) bang fan quads
+        for (int i = 0; i < 8; i++) {
+            int j = (i + 1) % 8;
+            float px0 = profile[i][0], py0 = profile[i][1];
+            float px1 = profile[j][0], py1 = profile[j][1];
+            // Front cap (+Z)
+            vc.vertex(m, 0, 0, z1).color(r, g, b, a).uv(0.5F + uOff, 0.5F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 0, 1).endVertex();
+            vc.vertex(m, px0 * rx1, py0 * ry1, z1).color(r, g, b, a).uv(0.5F + px0 * 0.5F + uOff, 0.5F + py0 * 0.5F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 0, 1).endVertex();
+            vc.vertex(m, px1 * rx1, py1 * ry1, z1).color(r, g, b, a).uv(0.5F + px1 * 0.5F + uOff, 0.5F + py1 * 0.5F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 0, 1).endVertex();
+            vc.vertex(m, 0, 0, z1).color(r, g, b, a).uv(0.5F + uOff, 0.5F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 0, 1).endVertex();
+            // Back cap (-Z)
+            vc.vertex(m, 0, 0, z0).color(r * 0.8F, g * 0.8F, b * 0.8F, a).uv(0.5F + uOff, 0.5F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 0, -1).endVertex();
+            vc.vertex(m, px1 * rx0, py1 * ry0, z0).color(r * 0.8F, g * 0.8F, b * 0.8F, a).uv(0.5F + px1 * 0.5F + uOff, 0.5F + py1 * 0.5F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 0, -1).endVertex();
+            vc.vertex(m, px0 * rx0, py0 * ry0, z0).color(r * 0.8F, g * 0.8F, b * 0.8F, a).uv(0.5F + px0 * 0.5F + uOff, 0.5F + py0 * 0.5F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 0, -1).endVertex();
+            vc.vertex(m, 0, 0, z0).color(r * 0.8F, g * 0.8F, b * 0.8F, a).uv(0.5F + uOff, 0.5F + vOff).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 0, -1).endVertex();
+        }
     }
 
     public static void orientPoseAlong(PoseStack ps, Vec3 dir) {

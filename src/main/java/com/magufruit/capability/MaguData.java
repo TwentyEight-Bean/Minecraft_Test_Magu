@@ -23,6 +23,7 @@ public class MaguData implements IMaguData {
     private int stormTicks, stormDrops;
     private double stormX, stormY, stormZ;
 
+    private int domainCastTicks;
     private int domainTicks;
     private double domainX, domainY, domainZ;
 
@@ -105,6 +106,8 @@ public class MaguData implements IMaguData {
         this.stormX = x; this.stormY = y; this.stormZ = z;
     }
 
+    @Override public int getDomainCastTicks() { return domainCastTicks; }
+    @Override public void setDomainCastTicks(int t) { this.domainCastTicks = Math.max(0, t); }
     @Override public int getDomainTicks() { return domainTicks; }
     @Override public void setDomainTicks(int t) { this.domainTicks = Math.max(0, t); }
     @Override public double getDomainX() { return domainX; }
@@ -135,6 +138,7 @@ public class MaguData implements IMaguData {
         meigoTargetId = -1;
         stormTicks = 0;
         stormDrops = 0;
+        domainCastTicks = 0;
         domainTicks = 0;
         surgeActive = false;
         surgeTicks = 0;
@@ -161,6 +165,7 @@ public class MaguData implements IMaguData {
         this.meigoTargetId = o.getMeigoTargetId();
         this.stormTicks = o.getStormTicks(); this.stormDrops = o.getStormDrops();
         this.stormX = o.getStormX(); this.stormY = o.getStormY(); this.stormZ = o.getStormZ();
+        this.domainCastTicks = o.getDomainCastTicks();
         this.domainTicks = o.getDomainTicks();
         this.domainX = o.getDomainX(); this.domainY = o.getDomainY(); this.domainZ = o.getDomainZ();
         this.surgeActive = o.isSurgeActive(); this.surgeTicks = o.getSurgeTicks();

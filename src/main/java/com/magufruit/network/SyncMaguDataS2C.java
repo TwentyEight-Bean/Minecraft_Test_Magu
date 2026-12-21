@@ -21,6 +21,7 @@ public class SyncMaguDataS2C {
     public final int houndPhase, houndTicks, houndTargetId;
     public final int meigoPhase, meigoTicks, meigoTargetId;
     public final int stormTicks;
+    public final int domainCastTicks;
     public final int domainTicks;
     public final double domainX, domainY, domainZ;
     public final boolean surgeActive;
@@ -44,6 +45,7 @@ public class SyncMaguDataS2C {
         this.meigoTicks = d.getMeigoTicks();
         this.meigoTargetId = d.getMeigoTargetId();
         this.stormTicks = d.getStormTicks();
+        this.domainCastTicks = d.getDomainCastTicks();
         this.domainTicks = d.getDomainTicks();
         this.domainX = d.getDomainX();
         this.domainY = d.getDomainY();
@@ -70,6 +72,7 @@ public class SyncMaguDataS2C {
         this.meigoTicks = buf.readVarInt();
         this.meigoTargetId = buf.readInt();
         this.stormTicks = buf.readVarInt();
+        this.domainCastTicks = buf.readVarInt();
         this.domainTicks = buf.readVarInt();
         this.domainX = buf.readDouble();
         this.domainY = buf.readDouble();
@@ -96,6 +99,7 @@ public class SyncMaguDataS2C {
         buf.writeVarInt(m.meigoTicks);
         buf.writeInt(m.meigoTargetId);
         buf.writeVarInt(m.stormTicks);
+        buf.writeVarInt(m.domainCastTicks);
         buf.writeVarInt(m.domainTicks);
         buf.writeDouble(m.domainX);
         buf.writeDouble(m.domainY);

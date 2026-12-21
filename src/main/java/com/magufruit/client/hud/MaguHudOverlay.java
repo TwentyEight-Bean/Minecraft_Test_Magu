@@ -71,11 +71,14 @@ public final class MaguHudOverlay {
                     data.getCdV(), MaguSkillManager.CD_V,
                     data.getStormTicks() > 0 ? data.getStormTicks() / 120.0F : 0F, true);
 
-            boolean canUlt = data.getCoreHeat() >= 100.0F || data.getDomainTicks() > 0;
+            boolean castingUlt = data.getDomainCastTicks() > 0;
+            boolean canUlt = data.getCoreHeat() >= 100.0F || data.getDomainTicks() > 0 || castingUlt;
+            String rLabel = castingUlt ? "AWAKENING..." : (data.getDomainTicks() > 0 ? "Detonate Domain!" : "Punk Hazard");
+            float rProg = castingUlt
+                    ? data.getDomainCastTicks() / (float) MaguSkillManager.DOMAIN_CAST_DURATION
+                    : (data.getDomainTicks() > 0 ? 1.0F - (data.getDomainTicks() / (float) MaguSkillManager.DOMAIN_DURATION) : 0F);
             drawRow(gg, mc, startX, startY + 100, panelW, rowH, "R",
-                    data.getDomainTicks() > 0 ? "Detonate Domain!" : "Punk Hazard",
-                    data.getCdR(), MaguSkillManager.CD_R,
-                    data.getDomainTicks() > 0 ? 1.0F - (data.getDomainTicks() / (float) MaguSkillManager.DOMAIN_DURATION) : 0F, canUlt);
+                    rLabel, data.getCdR(), MaguSkillManager.CD_R, rProg, canUlt);
 
             drawRow(gg, mc, startX, startY + 120, panelW, rowH, "F", "Magma Surge",
                     data.getCdF(), MaguSkillManager.CD_F,

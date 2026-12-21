@@ -3,6 +3,7 @@ package com.magufruit.entity;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.registry.MaguEntities;
 import com.magufruit.skill.MaguSkillManager;
+import com.magufruit.skill.VolcanicTerrainDestroyer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -54,6 +55,7 @@ public class MaguPuddleEntity extends Entity {
         e.setRadius(radius);
         e.setMaxLife(maxLife);
         e.setAgeTicks(0);
+        VolcanicTerrainDestroyer.clearFoliageInRadius(level, pos, radius + 0.85);
         level.addFreshEntity(e);
         return e;
     }

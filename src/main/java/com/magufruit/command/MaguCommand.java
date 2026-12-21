@@ -83,6 +83,17 @@ public final class MaguCommand {
                                                             Component.literal("[Magu Config] realFire = " + val)
                                                                     .withStyle(ChatFormatting.AQUA), false);
                                                     return 1;
+                                                })))
+                                .then(Commands.literal("mapDestruction")
+                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                .executes(ctx -> {
+                                                    boolean val = BoolArgumentType.getBool(ctx, "enabled");
+                                                    MaguConfig.MAP_DESTRUCTION.set(val);
+                                                    MaguConfig.COMMON_SPEC.save();
+                                                    ctx.getSource().sendSuccess(() ->
+                                                            Component.literal("[Magu Config] mapDestruction = " + val)
+                                                                    .withStyle(ChatFormatting.GOLD), false);
+                                                    return 1;
                                                 }))))
         );
     }

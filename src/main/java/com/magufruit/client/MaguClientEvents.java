@@ -19,6 +19,7 @@ import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
@@ -103,6 +104,24 @@ public final class MaguClientEvents {
         });
     }
 
+
+    /**
+     * Khoa di chuyen WASD/nhay trong suot pha Gong & Dam Dat (1.6s) cua Ultimate [R] Punk Hazard.
+     */
+    @SubscribeEvent
+    public static void onMovementInput(MovementInputUpdateEvent event) {
+        Player player = event.getEntity();
+        boolean castingUlt = player.getCapability(MaguDataProvider.MAGU_DATA)
+                .map(d -> d.hasFruit() && d.getDomainCastTicks() > 0)
+                .orElse(false);
+        if (castingUlt) {
+            event.getInput().forwardImpulse = 0.0F;
+            event.getInput().leftImpulse = 0.0F;
+            event.getInput().jumping = false;
+            event.getInput().shiftKeyDown = false;
+        }
+    }
+
     /**
      * Noi tai Volcanic Immunity: Xoa hieu ung suong mu do che tam nhin khi lan trong Lava.
      */
@@ -137,7 +156,11 @@ public final class MaguClientEvents {
         if (mc.player == null) return;
         mc.player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
             if (!data.hasFruit()) return;
-            if (data.isSurgeActive()) event.setFOV(event.getFOV() + 10.0);
+            int castT = data.getDomainCastTicks();
+            if (castT > 0) {
+                if (castT <= 20) event.setFOV(event.getFOV() - (castT / 20.0) * 10.0);
+                else event.setFOV(event.getFOV() + ((castT - 20) / 12.0) * 16.0);
+            } else if (data.isSurgeActive()) event.setFOV(event.getFOV() + 10.0);
             else if (data.getHoundPhase() >= 1 || data.getMeigoPhase() == 2) event.setFOV(event.getFOV() + 14.0);
         });
     }
@@ -182,7 +205,7 @@ public final class MaguClientEvents {
                     ps.pushPose();
                     ps.translate(fistPos.x, fistPos.y, fistPos.z);
                     MaguProceduralMeshes.orientPoseAlong(ps, look);
-                    MaguProceduralMeshes.renderMagmaFist(ps, buffers, 0.7F + grow * 1.15F, time, 0.96F);
+                    MaguProceduralMeshes.renderMagmaFist(ps, buffers, 0.58F + grow * 0.74F, time, 0.96F);
                     ps.popPose();
                 }
 
@@ -221,6 +244,13 @@ public final class MaguClientEvents {
                     ps.popPose();
                 }
 
+                // [R] Punk Hazard Pha Gong Tu Luc & Dam Dat: 2 Nam Dam Dung Nham + Cot Aura + Vong Thuc Tinh + Set Haki
+                if (data.getDomainCastTicks() > 0) {
+                    float castProg = Mth.clamp((data.getDomainCastTicks() + pt) / (float) MaguSkillManager.DOMAIN_CAST_DURATION, 0.0F, 1.0F);
+                    Vec3 gCenter = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
+                    MaguProceduralMeshes.renderUltimateChargeAura(ps, buffers, pPos, gCenter, look, castProg, time);
+                }
+
                 // [R] Punk Hazard Molten Domain: Lop da bazan nut mach dung nham bam dia hinh ban kinh 24 block
                 if (data.getDomainTicks() > 0) {
                     Vec3 dCenter = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
@@ -242,17 +272,8 @@ public final class MaguClientEvents {
             switch (b.type) {
                 case MaguEffectS2C.FX_CONQUEROR_HAKI ->
                         MaguProceduralMeshes.renderConquerorHakiBurst(ps, buffers, b.pos, b.scale, prog, b.seed);
-                case MaguEffectS2C.FX_MAGMA_EXPLOSION -> {
-                    float r = b.scale * (0.22F + Mth.sin(prog * (float) (Math.PI * 0.65)) * 0.88F);
-                    ps.pushPose();
-                    ps.translate(b.pos.x, b.pos.y + 0.5, b.pos.z);
-                    ps.mulPose(Axis.YP.rotationDegrees((b.age + pt) * 14.0F));
-                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucentTex(buffers, MaguProceduralMeshes.TEX_MAGMA_FLOW),
-                            r, 12, 16, 1.0F, 0.92F, 0.85F, fade * 0.82F, LightTexture.FULL_BRIGHT);
-                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.emissiveGlow(buffers, MaguProceduralMeshes.TEX_MAGMA_CORE),
-                            r * 0.72F, 10, 14, 1.0F, 0.92F, 0.55F, fade * 0.95F, LightTexture.FULL_BRIGHT);
-                    ps.popPose();
-                }
+                case MaguEffectS2C.FX_MAGMA_EXPLOSION ->
+                        MaguProceduralMeshes.renderMagmaExplosionBurst(ps, buffers, b.pos, b.scale, prog, b.age + pt);
                 case MaguEffectS2C.FX_WARNING_RING -> {
                     ps.pushPose();
                     ps.translate(b.pos.x, b.pos.y + 0.06, b.pos.z);

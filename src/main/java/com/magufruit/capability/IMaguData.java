@@ -60,7 +60,8 @@ public interface IMaguData {
     double getStormX(); double getStormY(); double getStormZ();
     void setStormCenter(double x, double y, double z);
 
-    // [R] Punk Hazard: Molten Awakening (Lanh dia 12s)
+    // [R] Punk Hazard: Molten Awakening (Pha Gong 1.6s -> Lanh dia 12s)
+    int getDomainCastTicks(); void setDomainCastTicks(int t);
     int getDomainTicks(); void setDomainTicks(int t);
     double getDomainX(); double getDomainY(); double getDomainZ();
     void setDomainCenter(double x, double y, double z);
@@ -73,7 +74,7 @@ public interface IMaguData {
     int getReflexFlashTicks(); void setReflexFlashTicks(int t);
 
     default boolean isInvulnerableSkillState() {
-        return getHoundPhase() == 2 || getHoundPhase() == 3 || getMeigoPhase() == 3;
+        return getHoundPhase() == 2 || getHoundPhase() == 3 || getMeigoPhase() == 3 || getDomainCastTicks() > 0;
     }
 
     void resetTransientStates();

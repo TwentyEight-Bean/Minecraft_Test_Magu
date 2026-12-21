@@ -3,7 +3,6 @@ package com.magufruit.skill;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguCapabilityEvents;
 import com.magufruit.capability.MaguDataProvider;
-import com.magufruit.config.MaguConfig;
 import com.magufruit.entity.MaguFakeDebrisEntity;
 import com.magufruit.entity.MaguProjectileEntity;
 import com.magufruit.entity.MaguPuddleEntity;
@@ -55,6 +54,7 @@ public final class MaguSkillManager {
     public static final int Z_MAX_CHARGE = 24;   // 1.2s
     public static final int C_HOLD_THRESHOLD = 8; // 0.4s
     public static final int SURGE_MAX_TICKS = 360; // 18.0s
+    public static final int DOMAIN_CAST_DURATION = 32; // 1.6s gong tu luc & dam dat
     public static final int DOMAIN_DURATION = 240; // 12.0s
 
     private static final UUID SKIM_STEP_UUID = UUID.fromString("a37d22f0-1b6e-4f10-89cd-41d2e890ab77");
@@ -162,11 +162,14 @@ public final class MaguSkillManager {
         } else {
             // Nhip 4 (Mini Dai Funka Finisher): Tay phai phong to gap 2, tam 9 block + day lui manh + vung dung nham nho 3.5s
             Vec3 end = eye.add(look.scale(9.0));
-            MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_MINI_DAI_FUNKA, eye.add(look.scale(1.0)), look, 9.0F, 1.35F, 12);
-            hitCone(sl, player, eye, look, 9.2, 2.4, 10.5F * mult, 1.35, 4, 0, 7.0F);
+            MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_MINI_DAI_FUNKA, eye.add(look.scale(1.0)), look, 9.0F, 1.12F, 12);
+            hitCone(sl, player, eye, look, 9.5, 2.6, 11.5F * mult, 1.45, 4, 0, 7.0F);
             BlockPos g = findGround(sl, BlockPos.containing(end.x, end.y, end.z));
-            MaguPuddleEntity.spawn(sl, player, new Vec3(end.x, g.getY() + 1.03, end.z), 2.2F, 70, 2.0F);
-            sl.playSound(null, eye.x, eye.y, eye.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.95F, 1.15F);
+            Vec3 finPos = new Vec3(end.x, g.getY() + 1.03, end.z);
+            VolcanicTerrainDestroyer.scorchVolcanicPatch(sl, finPos, 2.6, 1.1, 0.18F);
+            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, finPos.x, finPos.y, finPos.z, 3.8F, 15), sl, finPos, 64.0);
+            MaguPuddleEntity.spawn(sl, player, finPos, 2.4F, 75, 2.0F);
+            sl.playSound(null, finPos.x, finPos.y, finPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.3F, 0.90F);
             data.setM1Combo(0);
             data.setCdM1(CD_M1 + 6);
         }
@@ -193,38 +196,44 @@ public final class MaguSkillManager {
         float mult = getDamageMultiplier(player);
 
         if (held < 8) {
-            // TAP: Magma Clap — 2 ban tay dung nham khong lo vo kep tai tam ngam (14 block)
-            Vec3 aim = raycastPoint(sl, player, 14.0);
+            // TAP: Magma Clap — 2 ban tay dung nham vo kep + vu no lon & khoet ho tan du nui lua
+            Vec3 aim = raycastPoint(sl, player, 16.0);
             MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_MAGMA_CLAP, aim, player.getLookAngle(), 2.6F, 1.0F, 16);
-            sl.playSound(null, aim.x, aim.y, aim.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.2F, 0.6F);
-            sl.playSound(null, aim.x, aim.y, aim.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.1F, 0.95F);
-            sl.sendParticles(ParticleTypes.LAVA, aim.x, aim.y + 0.5, aim.z, 26, 1.4, 0.9, 1.4, 0.15);
-            sl.sendParticles(ParticleTypes.FLAME, aim.x, aim.y + 0.5, aim.z, 38, 1.6, 1.0, 1.6, 0.12);
-            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, aim.x, aim.y, aim.z, 4.2F, 14), sl, aim, 72.0);
+            sl.playSound(null, aim.x, aim.y, aim.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.4F, 0.55F);
+            sl.playSound(null, aim.x, aim.y, aim.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.85F, 0.65F);
+            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, aim.x, aim.y + 0.6, aim.z, 2, 0.8, 0.6, 0.8, 0.0);
+            sl.sendParticles(ParticleTypes.LAVA, aim.x, aim.y + 0.5, aim.z, 42, 1.8, 1.1, 1.8, 0.22);
+            sl.sendParticles(ParticleTypes.FLAME, aim.x, aim.y + 0.5, aim.z, 65, 2.0, 1.3, 2.0, 0.16);
+            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, aim.x, aim.y + 1.0, aim.z, 24, 1.5, 1.6, 1.5, 0.05);
+            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, aim.x, aim.y, aim.z, 6.4F, 20), sl, aim, 88.0);
 
-            AABB box = new AABB(aim, aim).inflate(4.0);
+            VolcanicTerrainDestroyer.carveVolcanicCrater(sl, aim, 4.8, 1.8, 0.24F, 0.03F);
+
+            AABB box = new AABB(aim, aim).inflate(5.2);
             for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
-                t.hurt(sl.damageSources().playerAttack(player), 12.0F * mult);
-                t.setSecondsOnFire(4);
-                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3));
+                t.hurt(sl.damageSources().playerAttack(player), 14.5F * mult);
+                t.setSecondsOnFire(5);
+                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 32, 3));
                 Vec3 pull = aim.subtract(t.position()).scale(0.45);
-                t.setDeltaMovement(pull.x, 0.25, pull.z);
+                t.setDeltaMovement(pull.x, 0.35, pull.z);
                 t.hurtMarked = true;
-                addCoreHeat(player, 6.0F);
+                addCoreHeat(player, 7.0F);
             }
             BlockPos g = findGround(sl, BlockPos.containing(aim.x, aim.y + 1.0, aim.z));
-            MaguPuddleEntity.spawn(sl, player, new Vec3(aim.x, g.getY() + 1.03, aim.z), 3.2F, 90, 2.0F);
+            MaguPuddleEntity.spawn(sl, player, new Vec3(aim.x, g.getY() + 1.03, aim.z), 4.0F, 100, 2.2F);
         } else {
-            // HOLD: Dai Phun Hoa chuan Akainu (ban nam dam dung nham khong lo tam 26-32 block)
+            // HOLD: Dai Phun Hoa chuan Akainu — nam dam bo gon dep nhung vu no cuc to 8.4-10.8 block!
             if (data.isSurgeActive()) stopMagmaSurge(player, data, true);
             float ratio = Math.min(1.0F, (held - 8) / (float) (Z_MAX_CHARGE - 8));
             Vec3 look = player.getLookAngle().normalize();
-            Vec3 origin = player.getEyePosition().add(look.scale(1.6));
-            double speed = 1.65 + ratio * 0.45;
+            Vec3 origin = player.getEyePosition().add(look.scale(1.5));
+            double speed = 1.70 + ratio * 0.45;
+            float fistScale = 1.14F + ratio * 0.34F;
+            float blastRad = 8.4F + ratio * 2.4F;
             MaguProjectileEntity.spawn(sl, player, MaguProjectileEntity.TYPE_DAI_FUNKA,
-                    origin, look.scale(speed), 1.45F + ratio * 0.45F, 16.0F + ratio * 8.0F, 6.0F, 22);
-            sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.6F, 0.55F);
-            sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 0.85F);
+                    origin, look.scale(speed), fistScale, 20.0F + ratio * 10.0F, blastRad, 24);
+            sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.8F, 0.52F);
+            sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.3F, 0.78F);
         }
     }
 
@@ -245,7 +254,10 @@ public final class MaguSkillManager {
         data.setEruptionOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
         data.setEruptionTicks(1);
 
-        // Pha 1: Duong nut dia chat phat sang 18 block phia truoc
+        // Pha 1: Duong nut dia chat phat sang 18 block phia truoc (don sach co/hoa doc duong nut)
+        for (int step = 2; step <= 18; step += 2) {
+            VolcanicTerrainDestroyer.clearFoliageInRadius(sl, player.position().add(horiz.scale(step)), 2.2);
+        }
         MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_FISSURE_LINE,
                 player.position().add(horiz.scale(1.5)).add(0, 0.05, 0), horiz, 18.0F, 1.4F, 36);
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BASALT_BREAK, SoundSource.PLAYERS, 1.8F, 0.55F);
@@ -270,8 +282,9 @@ public final class MaguSkillManager {
             Vec3 pillarPos = new Vec3(px, g.getY() + 1.0, pz);
 
             float height = 9.5F + idx * 0.8F;
+            VolcanicTerrainDestroyer.carveVolcanicCrater(sl, pillarPos, 3.8, 1.9, 0.24F, 0.03F);
             MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_VOLCANO_PILLAR, pillarPos, new Vec3(0, 1, 0), 3.0F, height, 28);
-            MaguPuddleEntity.spawn(sl, player, pillarPos.add(0, 0.03, 0), 3.4F, 110, 2.4F);
+            MaguPuddleEntity.spawn(sl, player, pillarPos.add(0, 0.03, 0), 3.6F, 115, 2.4F);
 
             sl.playSound(null, pillarPos.x, pillarPos.y, pillarPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.5F, 0.65F);
             sl.sendParticles(ParticleTypes.LAVA, pillarPos.x, pillarPos.y + 3.0, pillarPos.z, 24, 1.3, 3.5, 1.3, 0.18);
@@ -408,7 +421,9 @@ public final class MaguSkillManager {
 
             if (ticks % 6 == 0) {
                 BlockPos g = findGround(sl, player.blockPosition());
-                MaguPuddleEntity.spawn(sl, player, new Vec3(player.getX(), g.getY() + 1.03, player.getZ()), 2.4F, 75, 1.8F);
+                Vec3 trailPos = new Vec3(player.getX(), g.getY() + 1.03, player.getZ());
+                VolcanicTerrainDestroyer.scorchVolcanicPatch(sl, trailPos, 2.3, 1.0, 0.20F);
+                MaguPuddleEntity.spawn(sl, player, trailPos, 2.5F, 80, 1.8F);
             }
 
             if (ticks >= 52) {
@@ -442,25 +457,30 @@ public final class MaguSkillManager {
                 sl.playSound(null, blastPos.x, blastPos.y, blastPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.50F);
                 sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, blastPos.x, blastPos.y + 0.6, blastPos.z, 3, 1.2, 0.8, 1.2, 0.0);
                 sl.sendParticles(ParticleTypes.LAVA, blastPos.x, blastPos.y + 0.8, blastPos.z, 55, 2.8, 1.4, 2.8, 0.28);
-                MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, blastPos.x, blastPos.y, blastPos.z, 8.5F, 24), sl, blastPos, 96.0);
+                MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, blastPos.x, blastPos.y, blastPos.z, 9.5F, 28), sl, blastPos, 108.0);
 
                 if (hakiEmpowered) {
-                    MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, blastPos.x, blastPos.y + 0.8, blastPos.z, 14.0F, 26), sl, blastPos, 112.0);
+                    MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, blastPos.x, blastPos.y + 0.8, blastPos.z, 14.5F, 26), sl, blastPos, 112.0);
                     sl.playSound(null, blastPos.x, blastPos.y, blastPos.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.8F, 0.65F);
                 }
 
+                VolcanicTerrainDestroyer.carveVolcanicCrater(sl, blastPos, hakiEmpowered ? 8.5 : 7.0, 2.7, 0.28F, 0.05F);
                 BlockPos g = findGround(sl, BlockPos.containing(blastPos.x, blastPos.y + 1.0, blastPos.z));
-                MaguPuddleEntity.spawn(sl, player, new Vec3(blastPos.x, g.getY() + 1.03, blastPos.z), 7.5F, 130, 2.6F);
+                // Bung vot cot phun trao nhung nham khong lo + nan lai ham soi gam no!
+                MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_VOLCANO_PILLAR,
+                        new Vec3(blastPos.x, g.getY() + 1.0, blastPos.z), new Vec3(0, 1, 0), 4.8F, 15.5F, 28);
+                MaguPuddleEntity.spawn(sl, player, new Vec3(blastPos.x, g.getY() + 1.03, blastPos.z), 7.6F, 130, 2.6F);
 
                 AABB aoe = new AABB(blastPos, blastPos).inflate(hakiEmpowered ? 10.0 : 8.5);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
-                    float dmg = ((e == target) ? 22.0F : 13.0F) * mult * (hakiEmpowered ? 1.25F : 1.0F);
+                    float dmg = ((e == target) ? 23.0F : 14.0F) * mult * (hakiEmpowered ? 1.25F : 1.0F);
                     e.invulnerableTime = 0;
                     e.hurt(sl.damageSources().playerAttack(player), dmg);
-                    e.setSecondsOnFire(6);
+                    e.setSecondsOnFire(7);
                     Vec3 out = e.position().subtract(blastPos);
                     if (out.lengthSqr() < 0.05) out = horiz;
-                    e.setDeltaMovement(out.normalize().scale(2.2).add(0, 0.95, 0));
+                    // Hat tung cuc cao len khong trung giua cot phun trao dung nham!
+                    e.setDeltaMovement(out.normalize().scale(1.95).add(0, 1.48, 0));
                     e.hurtMarked = true;
                     addCoreHeat(player, 6.0F);
                 }
@@ -577,6 +597,7 @@ public final class MaguSkillManager {
                     }
                 }
 
+                VolcanicTerrainDestroyer.carveVolcanicCrater(sl, impactPos, empowered ? 7.5 : 5.8, 2.4, 0.26F, 0.04F);
                 // ConquerorHakiBurstRenderer chuan 100% + Anime Impact Frame + Camera Shake + Sam ren Haki
                 MaguNetwork.sendNear(
                         new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, impactPos.x, impactPos.y, impactPos.z, hakiRadius, 28),
@@ -692,6 +713,7 @@ public final class MaguSkillManager {
     // 7. [R] PUNK HAZARD: MOLTEN AWAKENING (ULTIMATE — Core Heat 100%)
     // =========================================================================
     private static void triggerOrDetonatePunkHazard(ServerPlayer player, IMaguData data) {
+        if (data.getDomainCastTicks() > 0) return;
         // Bam R lan 2 khi lanh dia dang hoat dong -> Kich no som Pha 3!
         if (data.getDomainTicks() > 0 && data.getDomainTicks() < DOMAIN_DURATION - 10) {
             detonatePunkHazard(player, data);
@@ -704,43 +726,124 @@ public final class MaguSkillManager {
         BlockPos g = findGround(sl, player.blockPosition());
         Vec3 center = new Vec3(player.getX(), g.getY() + 1.0, player.getZ());
 
+        // Bat dau PHA 0: GONG TU LUC & DAM DAT THI TRIEN ULTIMATE (32 ticks = 1.6 giay)
         data.setCoreHeat(0.0F);
         data.setCdR(CD_R);
         data.setDomainCenter(center.x, center.y, center.z);
-        data.setDomainTicks(1);
+        data.setDomainCastTicks(1);
 
-        // Pha 1: Bau troi nui lua tan the + Song Haki Ba Vuong cuc dai ban kinh 24 block
+        // Bau troi bat dau toi do ngay luc gong tu luc + tieng tim dap Haki & am thanh nen luc
         MaguNetwork.sendNear(
-                new MaguEffectS2C(MaguEffectS2C.FX_VOLCANIC_SKY, center.x, center.y, center.z, 1.0F, DOMAIN_DURATION + 30),
+                new MaguEffectS2C(MaguEffectS2C.FX_VOLCANIC_SKY, center.x, center.y, center.z, 0.85F, DOMAIN_CAST_DURATION + DOMAIN_DURATION + 35),
                 sl, center, 144.0
         );
-        MaguNetwork.sendNear(
-                new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, center.x, center.y + 1.2, center.z, 24.0F, 34),
-                sl, center, 144.0
-        );
+        sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.2F, 0.55F);
+        sl.playSound(null, center.x, center.y, center.z, SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 1.1F, 0.50F);
+    }
 
-        sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.5F, 0.45F);
-        sl.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.5F, 0.55F);
-        sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.48F);
+    /**
+     * Pha Gong Tu Luc & Nen 2 Tay Xuong Dat cua Ultimate [R] Punk Hazard (32 ticks):
+     *  - Ticks 1..20 : Caster lo lung nhe (+0.85 block), gong 2 tay boc dung nham & set Haki Ba Vuong,
+     *                  hut hat lua + tro + rung camera tang dan, ap dao ke dich xung quanh.
+     *  - Ticks 21..31: Caster ha xuong dam manh 2 nam dam dung nham xuong mat dat.
+     *  - Tick 32     : SAN BANG TOAN BO BAN KINH 23 BLOCK THANH 1 MAT PHANG NHUNG NHAM + KICH HOAT LANH DIA!
+     */
+    private static void tickPunkHazardCast(ServerPlayer player, IMaguData data) {
+        int ct = data.getDomainCastTicks();
+        if (ct <= 0) return;
 
-        // Sat thuong khoi dau + lam cham cuc manh toan bo ke dich trong ban kinh 24 block (tru casterUuid)
-        AABB initBox = new AABB(center, center).inflate(24.0, 12.0, 24.0);
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, initBox,
-                en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
-            dealArmorPiercingDamage(sl, player, e, 16.0F, 0.40F);
-            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4));
-            e.setSecondsOnFire(5);
-        }
+        ServerLevel sl = player.serverLevel();
+        ct++;
+        data.setDomainCastTicks(ct);
 
-        // Moc vot len 7 Ngon Nui Lua 3D Da Giac xung quanh chu vi lanh dia (ban kinh 20 block)
-        for (int i = 0; i < 7; i++) {
-            double ang = (Math.PI * 2.0 * i) / 7.0;
-            double vx = center.x + Math.cos(ang) * 19.5;
-            double vz = center.z + Math.sin(ang) * 19.5;
-            BlockPos vg = findGround(sl, BlockPos.containing(vx, center.y + 6.0, vz));
-            float vh = 7.5F + (i % 3) * 1.2F;
-            MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_MINI_VOLCANO,
-                    new Vec3(vx, vg.getY() + 1.0, vz), new Vec3(0, 1, 0), 3.6F, vh, DOMAIN_DURATION + 24);
+        Vec3 center = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
+        player.fallDistance = 0;
+
+        if (ct <= 20) {
+            // Gong tu luc: nang nhe nguoi choi len (+0.85 block) tao than thai Do Doc
+            double lift = Math.sin((ct / 20.0) * (Math.PI * 0.5)) * 0.85;
+            player.setDeltaMovement(Vec3.ZERO);
+            player.teleportTo(center.x, center.y + lift, center.z);
+
+            // Hat dung nham, lua & tro cuon xoay quanh nguoi luc gong
+            double ang = ct * 0.65;
+            for (int k = 0; k < 3; k++) {
+                double a = ang + k * 2.094;
+                double rad = 2.8 - (ct / 20.0) * 1.6;
+                sl.sendParticles(ParticleTypes.LAVA, center.x + Math.cos(a) * rad, center.y + 0.5 + lift, center.z + Math.sin(a) * rad, 2, 0.15, 0.3, 0.15, 0.08);
+                sl.sendParticles(ParticleTypes.FLAME, center.x + Math.cos(a) * rad, center.y + 0.4 + lift, center.z + Math.sin(a) * rad, 4, 0.2, 0.4, 0.2, 0.06);
+                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x + Math.cos(a) * (rad + 0.6), center.y + 0.3, center.z + Math.sin(a) * (rad + 0.6), 2, 0.2, 0.2, 0.2, 0.02);
+            }
+            if (ct % 6 == 0) {
+                MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.55F + ct * 0.035F, 8), sl, center, 64.0);
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.3F, 0.50F + ct * 0.015F);
+            }
+            if (ct == 12) {
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.4F, 0.72F);
+            }
+        } else if (ct < DOMAIN_CAST_DURATION) {
+            // Ticks 21..31: Lao xuong dam manh 2 tay dung nham xuong mat dat!
+            double dropProg = (ct - 20) / 11.0;
+            double lift = (1.0 - dropProg * dropProg) * 0.85;
+            player.setDeltaMovement(Vec3.ZERO);
+            player.teleportTo(center.x, center.y + lift, center.z);
+            sl.sendParticles(ParticleTypes.FLAME, center.x, center.y + 0.5, center.z, 12, 0.9, 0.4, 0.9, 0.15);
+            if (ct == 22) {
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.6F, 0.45F);
+            }
+        } else {
+            // TICK 32: CU DAM CHAM DAT -> SAN BANG TOAN BO MAT PHANG 23 BLOCK + BUNG NO LANH DIA PUNK HAZARD!
+            player.setDeltaMovement(Vec3.ZERO);
+            player.teleportTo(center.x, center.y, center.z);
+            data.setDomainCastTicks(0);
+            data.setDomainTicks(1);
+
+            // 1. SAN BANG TOAN BO BLOCK XUNG QUANH THANH 1 MAT PHANG NHUNG NHAM & DA NUI LUA TUYET DEP!
+            VolcanicTerrainDestroyer.flattenVolcanicArena(sl, center, 23.0);
+
+            // 2. Song Haki Ba Vuong cuc dai ban kinh 25 block + Vu no dung nham trung tam + Bau troi tan the
+            MaguNetwork.sendNear(
+                    new MaguEffectS2C(MaguEffectS2C.FX_VOLCANIC_SKY, center.x, center.y, center.z, 1.0F, DOMAIN_DURATION + 30),
+                    sl, center, 160.0
+            );
+            MaguNetwork.sendNear(
+                    new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, center.x, center.y + 1.2, center.z, 25.0F, 36),
+                    sl, center, 160.0
+            );
+            MaguNetwork.sendNear(
+                    new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, center.x, center.y + 0.5, center.z, 11.0F, 26),
+                    sl, center, 160.0
+            );
+
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.8F, 0.42F);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.6F, 0.52F);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.6F, 0.45F);
+            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1.2, center.z, 6, 4.0, 1.0, 4.0, 0.0);
+            sl.sendParticles(ParticleTypes.LAVA, center.x, center.y + 1.5, center.z, 85, 6.0, 2.5, 6.0, 0.30);
+
+            // Sat thuong khoi dau + lam cham cuc manh toan bo ke dich trong ban kinh 24 block (tru casterUuid)
+            AABB initBox = new AABB(center, center).inflate(24.0, 16.0, 24.0);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, initBox,
+                    en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
+                dealArmorPiercingDamage(sl, player, e, 18.0F, 0.45F);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 65, 4));
+                e.setSecondsOnFire(6);
+                Vec3 out = e.position().subtract(center);
+                if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
+                e.setDeltaMovement(out.normalize().scale(1.4).add(0, 0.85, 0));
+                e.hurtMarked = true;
+            }
+
+            // 3. Moc vot len 7 Ngon Nui Lua 3D Da Tang dung thang hang dep mat tren mat san phang!
+            for (int i = 0; i < 7; i++) {
+                double ang = (Math.PI * 2.0 * i) / 7.0;
+                double vx = center.x + Math.cos(ang) * 19.5;
+                double vz = center.z + Math.sin(ang) * 19.5;
+                float vh = 7.8F + (i % 3) * 1.2F;
+                MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_MINI_VOLCANO,
+                        new Vec3(vx, center.y, vz), new Vec3(0, 1, 0), 3.8F, vh, DOMAIN_DURATION + 24);
+            }
+            MaguCapabilityEvents.syncToAll(player);
         }
     }
 
@@ -803,7 +906,8 @@ public final class MaguSkillManager {
         ServerLevel sl = player.serverLevel();
         Vec3 center = new Vec3(data.getDomainX(), data.getDomainY(), data.getDomainZ());
 
-        // Pha 3: Sieu Cot Dung Nham xuyen thau troi + Vu No Set Haki Ba Vuong Cuc Dai
+        // Pha 3: Pha huy sau trung tam lanh dia + Sieu Cot Dung Nham xuyen thau troi + Vu No Haki Ba Vuong
+        VolcanicTerrainDestroyer.carveVolcanicCrater(sl, center, 15.5, 3.5, 0.32F, 0.06F);
         MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_VOLCANO_PILLAR, center, new Vec3(0, 1, 0), 7.5F, 28.0F, 38);
         MaguNetwork.sendNear(
                 new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, center.x, center.y + 2.0, center.z, 26.0F, 34),
@@ -1036,6 +1140,7 @@ public final class MaguSkillManager {
             tickInugamiHold(player, data);
             tickMeigo(player, data);
             tickRyuseiKazan(player, data);
+            tickPunkHazardCast(player, data);
             tickPunkHazardDomain(player, data);
             tickMagmaSurge(player, data);
 
@@ -1092,8 +1197,8 @@ public final class MaguSkillManager {
 
     public static BlockPos findGround(ServerLevel level, BlockPos start) {
         BlockPos.MutableBlockPos p = start.mutable();
-        for (int i = 0; i < 20; i++) {
-            if (!level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()) {
+        for (int i = 0; i < 22; i++) {
+            if (level.getBlockState(p).blocksMotion() && !level.getBlockState(p.above()).blocksMotion()) {
                 return p.immutable();
             }
             p.move(0, -1, 0);
