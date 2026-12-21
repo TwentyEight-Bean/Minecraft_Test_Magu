@@ -104,7 +104,7 @@ public class MaguProjectileEntity extends Entity {
             ServerPlayer owner = ownerUuid != null ? sl.getServer().getPlayerList().getPlayer(ownerUuid) : null;
 
             // [C] Tap Inugami Guren: uon nhe theo huong nhin cua Caster trong 8 tick dau
-            if (pType == TYPE_INUGAMI_HOUND && lifeTicks <= 8 && owner != null) {
+            if (pType == TYPE_INUGAMI_HOUND && lifeTicks <= 14 && owner != null) {
                 double spd = vel.length();
                 Vec3 desired = owner.getLookAngle().normalize().scale(spd);
                 vel = vel.lerp(desired, 0.16);
@@ -197,6 +197,12 @@ public class MaguProjectileEntity extends Entity {
         }
 
         // [V] Pha 3 Mega Fist: Mieng ho da bazan 3D gia gom 20 khoi
+        if (pType == TYPE_INUGAMI_HOUND) {
+            // Nan lai Dau Cho Soi Khong Lo ngoam no ~0.9s (18 ticks) de ca nguoi choi & ke dich ngam ro uy luc
+            Vec3 faceDir = this.getDeltaMovement().lengthSqr() > 1e-4 ? this.getDeltaMovement().normalize() : new Vec3(0, 0, 1);
+            MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_HOUND_CHOMP, center.add(0, 0.8, 0), faceDir, getScale() * 1.15F, 1.0F, 20);
+        }
+
         if (pType == TYPE_RYUSEI_MEGA) {
             for (int i = 0; i < 20; i++) {
                 double a = (Math.PI * 2.0 * i) / 20.0;

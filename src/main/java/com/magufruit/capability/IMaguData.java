@@ -73,7 +73,7 @@ public interface IMaguData {
     int getReflexFlashTicks(); void setReflexFlashTicks(int t);
 
     default boolean isInvulnerableSkillState() {
-        return getHoundPhase() == 2 || getMeigoPhase() == 3;
+        return getHoundPhase() == 2 || getHoundPhase() == 3 || getMeigoPhase() == 3;
     }
 
     void resetTransientStates();

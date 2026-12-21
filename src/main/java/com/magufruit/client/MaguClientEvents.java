@@ -138,7 +138,7 @@ public final class MaguClientEvents {
         mc.player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
             if (!data.hasFruit()) return;
             if (data.isSurgeActive()) event.setFOV(event.getFOV() + 10.0);
-            else if (data.getHoundPhase() == 1 || data.getMeigoPhase() == 2) event.setFOV(event.getFOV() + 14.0);
+            else if (data.getHoundPhase() >= 1 || data.getMeigoPhase() == 2) event.setFOV(event.getFOV() + 14.0);
         });
     }
 
@@ -186,25 +186,28 @@ public final class MaguClientEvents {
                     ps.popPose();
                 }
 
-                // [C] Hold Inugami Guren: Dau Cho Soi Dung Nham Khong Lo boc nua than truoc
-                if (data.getHoundPhase() == 1 || data.getHoundPhase() == 2) {
-                    Vec3 headPos = pPos.add(0, 1.1, 0).add(look.scale(1.2));
+                // [C] Hold Inugami Guren: Dau Cho Soi Dia Nguc KHONG LO (3.2x -> 3.85x) boc nua than truoc
+                int hPhase = data.getHoundPhase();
+                if (hPhase >= 1 && hPhase <= 3) {
+                    float houndScale = (hPhase == 3)
+                            ? 3.25F + 0.65F * Mth.clamp((data.getHoundTicks() - 52 + pt) / 13.0F, 0.0F, 1.0F)
+                            : 3.15F;
+                    Vec3 headPos = pPos.add(0, 1.55, 0).add(look.scale(2.15));
                     ps.pushPose();
                     ps.translate(headPos.x, headPos.y, headPos.z);
                     MaguProceduralMeshes.orientPoseAlong(ps, look);
-                    MaguProceduralMeshes.renderMagmaHoundHead(ps, buffers, 1.65F, time, 0.94F);
+                    MaguProceduralMeshes.renderMagmaHoundHead(ps, buffers, houndScale, time, 0.97F);
                     ps.popPose();
+                    // Pha 3 khi Core Heat 100%: set Haki Ba Vuong den-do nhay lach tach quanh ham soi truoc khi no!
+                    if (hPhase == 3 && data.getCoreHeat() >= 100.0F) {
+                        MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, headPos.add(look.scale(1.8)), time);
+                    }
                 }
 
-                // [G] Meigo Pha 1 & 2: Vuot dung nham sieu nhiet + tia set Haki Ba Vuong den-do lach tach quanh tay phai
+                // [G] Meigo Pha 1 & 2: Vuot dung nham sieu nhiet + set Haki Ba Vuong den-do tuong phan cao quanh tay phai
                 if (data.getMeigoPhase() == 1 || data.getMeigoPhase() == 2) {
-                    Vec3 clawPos = pPos.add(0, p.getEyeHeight() - 0.2, 0).add(right.scale(0.5)).add(look.scale(0.85));
-                    ps.pushPose();
-                    ps.translate(clawPos.x, clawPos.y, clawPos.z);
-                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucent(buffers),
-                            0.42F, 8, 10, 1.0F, 0.95F, 0.72F, 0.92F, LightTexture.FULL_BRIGHT);
-                    ps.popPose();
-                    MaguProceduralMeshes.renderConquerorHakiBurst(ps, buffers, clawPos, 2.6F, (time * 0.15F) % 0.7F, p.tickCount / 2L);
+                    Vec3 clawPos = pPos.add(0, p.getEyeHeight() - 0.2, 0).add(right.scale(0.52)).add(look.scale(0.95));
+                    MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, clawPos, time);
                 }
 
                 // [Passive] Logia Elemental Reflex Flash: Chop lop dung nham soi quanh than
@@ -225,7 +228,7 @@ public final class MaguClientEvents {
                     float cool = prog > 0.88F ? (prog - 0.88F) / 0.12F : 0.0F;
                     ps.pushPose();
                     ps.translate(dCenter.x, dCenter.y, dCenter.z);
-                    MaguProceduralMeshes.renderTerrainMagmaDisc(ps, buffers, mc.level, dCenter, 23.0F, cool, time, 6, 28);
+                    MaguProceduralMeshes.renderTerrainMagmaDisc(ps, buffers, mc.level, dCenter, 23.5F, cool, time, 8, 36, true);
                     ps.popPose();
                 }
             });
@@ -243,10 +246,11 @@ public final class MaguClientEvents {
                     float r = b.scale * (0.22F + Mth.sin(prog * (float) (Math.PI * 0.65)) * 0.88F);
                     ps.pushPose();
                     ps.translate(b.pos.x, b.pos.y + 0.5, b.pos.z);
-                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucent(buffers),
-                            r, 12, 16, 1.0F, 0.25F, 0.02F, fade * 0.65F, LightTexture.FULL_BRIGHT);
-                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucent(buffers),
-                            r * 0.62F, 10, 14, 1.0F, 0.92F, 0.58F, fade * 0.88F, LightTexture.FULL_BRIGHT);
+                    ps.mulPose(Axis.YP.rotationDegrees((b.age + pt) * 14.0F));
+                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.translucentTex(buffers, MaguProceduralMeshes.TEX_MAGMA_FLOW),
+                            r, 12, 16, 1.0F, 0.92F, 0.85F, fade * 0.82F, LightTexture.FULL_BRIGHT);
+                    MaguProceduralMeshes.renderSphere(ps, MaguProceduralMeshes.emissiveGlow(buffers, MaguProceduralMeshes.TEX_MAGMA_CORE),
+                            r * 0.72F, 10, 14, 1.0F, 0.92F, 0.55F, fade * 0.95F, LightTexture.FULL_BRIGHT);
                     ps.popPose();
                 }
                 case MaguEffectS2C.FX_WARNING_RING -> {

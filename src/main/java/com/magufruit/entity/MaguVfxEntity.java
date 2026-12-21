@@ -20,6 +20,7 @@ import net.minecraftforge.network.NetworkHooks;
  *  - TYPE_FISSURE_LINE   (2): Duong nut dia chat phat sang cam-vang ([X] Pha 1)
  *  - TYPE_MINI_VOLCANO   (3): Ngon nui lua 3D da giac quanh lanh dia ([R] Punk Hazard)
  *  - TYPE_MINI_DAI_FUNKA (4): Cu dam dung nham tam trung ([M1] Nhip 4)
+ *  - TYPE_HOUND_CHOMP    (5): Dau Cho Soi Dung Nham Khong Lo ngoam no nan lai ~0.9s ([C] Tap impact)
  */
 public class MaguVfxEntity extends Entity {
     public static final int TYPE_MAGMA_CLAP = 0;
@@ -27,6 +28,7 @@ public class MaguVfxEntity extends Entity {
     public static final int TYPE_FISSURE_LINE = 2;
     public static final int TYPE_MINI_VOLCANO = 3;
     public static final int TYPE_MINI_DAI_FUNKA = 4;
+    public static final int TYPE_HOUND_CHOMP = 5;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(MaguVfxEntity.class, EntityDataSerializers.INT);
@@ -79,11 +81,11 @@ public class MaguVfxEntity extends Entity {
     public Vec3 getDir() { return new Vec3(entityData.get(DIR_X), entityData.get(DIR_Y), entityData.get(DIR_Z)); }
     public void setDir(float x, float y, float z) { entityData.set(DIR_X, x); entityData.set(DIR_Y, y); entityData.set(DIR_Z, z); }
     public float getParamA() { return entityData.get(PARAM_A); }
-    public void setParamA(float v) { entityData.set(PARAM_A, v); }
+    public void setParamA(float v) { this.entityData.set(PARAM_A, v); }
     public float getParamB() { return entityData.get(PARAM_B); }
-    public void setParamB(float v) { entityData.set(PARAM_B, v); }
-    public int getMaxLife() { return entityData.get(MAX_LIFE); }
-    public void setMaxLife(int v) { entityData.set(MAX_LIFE, v); }
+    public void setParamB(float v) { this.entityData.set(PARAM_B, v); }
+    public int getMaxLife() { return this.entityData.get(MAX_LIFE); }
+    public void setMaxLife(int v) { this.entityData.set(MAX_LIFE, v); }
     public int getAgeTicks() { return ageTicks; }
 
     @Override
@@ -97,7 +99,7 @@ public class MaguVfxEntity extends Entity {
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distSqr) {
-        return distSqr < 22500.0; // 150 block render range
+        return distSqr < 22500.0;
     }
 
     @Override

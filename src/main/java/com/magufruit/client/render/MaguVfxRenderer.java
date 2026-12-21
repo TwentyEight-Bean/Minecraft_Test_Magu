@@ -25,28 +25,28 @@ public class MaguVfxRenderer extends EntityRenderer<MaguVfxEntity> {
         ps.pushPose();
         switch (e.getVfxType()) {
             case MaguVfxEntity.TYPE_MAGMA_CLAP -> {
-                // 2 ban tay dung nham khong lo vo kep lai tu hai ben
                 MaguProceduralMeshes.orientPoseAlong(ps, e.getDir());
                 float gap = (prog < 0.35F) ? Mth.lerp(prog / 0.35F, 3.6F, 0.45F) : 0.45F;
                 float alpha = prog > 0.7F ? (1.0F - prog) / 0.3F : 0.96F;
                 for (int s = -1; s <= 1; s += 2) {
                     ps.pushPose();
                     ps.translate(s * gap, 0.5, 0);
-                    MaguProceduralMeshes.renderMagmaFist(ps, buffers, 1.35F, time, alpha);
+                    MaguProceduralMeshes.renderMagmaFist(ps, buffers, 1.55F, time, alpha);
                     ps.popPose();
                 }
             }
             case MaguVfxEntity.TYPE_VOLCANO_PILLAR ->
                     MaguProceduralMeshes.renderVolcanicPillar(ps, buffers, a, b, prog, time);
             case MaguVfxEntity.TYPE_FISSURE_LINE -> {
-                // Duong nut dia chat phat sang cam-vang chay dai 18 block
                 MaguProceduralMeshes.orientPoseAlong(ps, e.getDir());
                 float len = a * Math.min(1.0F, prog * 3.5F);
-                float alpha = prog > 0.72F ? (1.0F - prog) / 0.28F : 0.95F;
-                VertexConsumer vc = MaguProceduralMeshes.translucent(buffers);
+                float alpha = prog > 0.72F ? (1.0F - prog) / 0.28F : 0.96F;
+                float scroll = (time * 0.04F) % 1.0F;
+                VertexConsumer basaltVc = MaguProceduralMeshes.translucentTex(buffers, MaguProceduralMeshes.TEX_BASALT_CRACKED);
+                VertexConsumer glowVc = MaguProceduralMeshes.emissiveGlow(buffers, MaguProceduralMeshes.TEX_MAGMA_CORE);
                 ps.translate(0, 0.06F, len * 0.5F);
-                MaguProceduralMeshes.renderBox(ps, vc, b, 0.14F, len, 1.0F, 0.42F, 0.04F, alpha, LightTexture.FULL_BRIGHT);
-                MaguProceduralMeshes.renderBox(ps, vc, b * 0.45F, 0.18F, len, 1.0F, 0.95F, 0.65F, alpha, LightTexture.FULL_BRIGHT);
+                MaguProceduralMeshes.renderTexturedBox(ps, basaltVc, b * 1.4F, 0.14F, len, 1.0F, 0.92F, 0.88F, alpha, LightTexture.FULL_BRIGHT, 0, scroll);
+                MaguProceduralMeshes.renderTexturedBox(ps, glowVc, b * 0.65F, 0.20F, len, 1.0F, 0.92F, 0.55F, alpha, LightTexture.FULL_BRIGHT, scroll, scroll);
             }
             case MaguVfxEntity.TYPE_MINI_VOLCANO ->
                     MaguProceduralMeshes.renderMiniVolcano(ps, buffers, a, b, prog, time);
@@ -55,7 +55,14 @@ public class MaguVfxRenderer extends EntityRenderer<MaguVfxEntity> {
                 float reach = a * Mth.sin(Math.min(1.0F, prog * 1.4F) * (float) (Math.PI * 0.5));
                 float alpha = prog > 0.65F ? (1.0F - prog) / 0.35F : 1.0F;
                 ps.translate(0, 0, reach);
-                MaguProceduralMeshes.renderMagmaFist(ps, buffers, b, time, alpha);
+                MaguProceduralMeshes.renderMagmaFist(ps, buffers, b * 1.15F, time, alpha);
+            }
+            case MaguVfxEntity.TYPE_HOUND_CHOMP -> {
+                // Dau Cho Soi Khong Lo nan lai ngoam no uy luc (~0.9s)
+                MaguProceduralMeshes.orientPoseAlong(ps, e.getDir());
+                float swell = 1.0F + 0.22F * Mth.sin(prog * (float) Math.PI);
+                float alpha = prog > 0.72F ? Mth.clamp((1.0F - prog) / 0.28F, 0.0F, 1.0F) : 1.0F;
+                MaguProceduralMeshes.renderMagmaHoundHead(ps, buffers, a * swell, time * 1.4F, alpha);
             }
             default -> {}
         }
@@ -64,6 +71,6 @@ public class MaguVfxRenderer extends EntityRenderer<MaguVfxEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(MaguVfxEntity e) {
-        return MaguProceduralMeshes.WHITE_TEX;
+        return MaguProceduralMeshes.TEX_MAGMA_FLOW;
     }
 }

@@ -324,7 +324,7 @@ public final class MaguSkillManager {
             Vec3 look = player.getLookAngle().normalize();
             Vec3 origin = player.getEyePosition().add(look.scale(1.5));
             MaguProjectileEntity.spawn(sl, player, MaguProjectileEntity.TYPE_INUGAMI_HOUND,
-                    origin, look.scale(1.55), 1.5F, 16.5F, 7.0F, 18);
+                    origin, look.scale(0.95), 2.85F, 18.0F, 7.5F, 38);
             sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 1.5F, 0.55F);
             sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.4F, 0.65F);
         } else {
@@ -350,26 +350,30 @@ public final class MaguSkillManager {
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
         horiz = horiz.normalize();
 
-        // Pha 1 (0..12 ticks / 0.6s): Lao vot cuc nhanh 16 block boc trong Dau Cho Dung Nham
+        // Pha 1 (0..22 ticks / 1.1s): Lao vot boc trong Dau Cho Soi Dung Nham Khong Lo de nhin ro uy luc
         if (phase == 1) {
-            player.setDeltaMovement(horiz.x * 1.42, Math.max(player.getDeltaMovement().y, -0.05), horiz.z * 1.42);
+            player.setDeltaMovement(horiz.x * 1.12, Math.max(player.getDeltaMovement().y, -0.05), horiz.z * 1.12);
             player.hurtMarked = true;
             player.fallDistance = 0;
-            sl.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 10, 0.6, 0.5, 0.6, 0.08);
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + 0.8, player.getZ(), 6, 0.5, 0.4, 0.5, 0.04);
+            sl.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.4, player.getZ(), 14, 1.1, 0.9, 1.1, 0.08);
+            sl.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 1.2, player.getZ(), 6, 0.9, 0.7, 0.9, 0.12);
+            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 1.0, player.getZ(), 6, 0.8, 0.6, 0.8, 0.03);
 
-            AABB hitBox = player.getBoundingBox().inflate(1.5);
+            AABB hitBox = player.getBoundingBox().inflate(2.2);
             List<LivingEntity> hits = sl.getEntitiesOfClass(LivingEntity.class, hitBox, e -> e != player && e.isAlive());
             if (!hits.isEmpty()) {
                 LivingEntity target = hits.get(0);
                 data.setHoundPhase(2);
-                data.setHoundTicks(12);
+                data.setHoundTicks(22);
                 data.setHoundTargetId(target.getId());
-                sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 1.7F, 0.4F);
+                sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 2.0F, 0.35F);
                 MaguCapabilityEvents.syncToAll(player);
                 return;
             }
-            if (ticks >= 12) {
+            if (ticks >= 22) {
+                // Khong ngoam trung ai van nan lai ham soi gam no cuoi tam trong 16 tick
+                MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_HOUND_CHOMP,
+                        player.position().add(horiz.scale(2.8)).add(0, 1.4, 0), horiz, 3.1F, 1.0F, 18);
                 data.setHoundPhase(0);
                 data.setHoundTicks(0);
                 MaguCapabilityEvents.syncToAll(player);
@@ -377,65 +381,86 @@ public final class MaguSkillManager {
             return;
         }
 
-        // Pha 2 (12..28 ticks / 0.6s - 1.4s): Ngoam chat muc tieu (True Stun) + Caster I-frame, keo le 8 block
+        // Pha 2 (22..52 ticks / 1.5s): Ham Soi Khong Lo ngoam chat muc tieu (True Stun) + Caster I-frame, keo le qua bien lua
         if (phase == 2) {
-            player.setDeltaMovement(horiz.x * 0.55, Math.max(player.getDeltaMovement().y, -0.08), horiz.z * 0.55);
+            player.setDeltaMovement(horiz.x * 0.48, Math.max(player.getDeltaMovement().y, -0.08), horiz.z * 0.48);
             player.hurtMarked = true;
             player.fallDistance = 0;
 
             Entity raw = sl.getEntity(data.getHoundTargetId());
             LivingEntity target = (raw instanceof LivingEntity le && le.isAlive()) ? le : null;
-            Vec3 jawPos = player.position().add(horiz.scale(2.1)).add(0, 0.35, 0);
+            Vec3 jawPos = player.position().add(horiz.scale(3.1)).add(0, 0.45, 0);
 
             if (target != null) {
                 target.setDeltaMovement(Vec3.ZERO);
                 target.teleportTo(jawPos.x, jawPos.y, jawPos.z);
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 10, false, false));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 14, 10, false, false));
 
-                // 4-5 hit nghien nong lien thanh
-                if (ticks % 4 == 0) {
+                // 5-6 hit nghien nong lien thanh trong ham soi
+                if (ticks % 5 == 0) {
                     target.invulnerableTime = 0;
                     target.hurt(sl.damageSources().playerAttack(player), 3.4F * getDamageMultiplier(player));
                     target.setSecondsOnFire(4);
                     addCoreHeat(player, 3.0F);
-                    sl.sendParticles(ParticleTypes.LAVA, jawPos.x, jawPos.y + 0.6, jawPos.z, 10, 0.4, 0.4, 0.4, 0.12);
+                    sl.sendParticles(ParticleTypes.LAVA, jawPos.x, jawPos.y + 0.8, jawPos.z, 14, 0.7, 0.6, 0.7, 0.14);
                 }
             }
 
-            // Vet ranh dung nham chay ruc phia sau
-            if (ticks % 5 == 0) {
+            if (ticks % 6 == 0) {
                 BlockPos g = findGround(sl, player.blockPosition());
-                MaguPuddleEntity.spawn(sl, player, new Vec3(player.getX(), g.getY() + 1.03, player.getZ()), 2.0F, 65, 1.8F);
+                MaguPuddleEntity.spawn(sl, player, new Vec3(player.getX(), g.getY() + 1.03, player.getZ()), 2.4F, 75, 1.8F);
             }
 
-            // Pha 3 (tick 28): Bung no chan dong! (Neu Core Heat == 100%, kem tia set Haki Ba Vuong phu)
-            if (ticks >= 28) {
+            if (ticks >= 52) {
+                // Chuyen sang Pha 3: Phong ruc vang trang truoc khi no (0.65s)
+                data.setHoundPhase(3);
+                sl.playSound(null, jawPos.x, jawPos.y, jawPos.z, SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 2.2F, 0.30F);
+                MaguCapabilityEvents.syncToAll(player);
+            }
+            return;
+        }
+
+        // Pha 3 (52..65 ticks / 0.65s): Dau Soi Khong Lo phong cuc dai ruc vang trang roi PHAT NO CHAN DONG!
+        if (phase == 3) {
+            player.setDeltaMovement(Vec3.ZERO);
+            player.hurtMarked = true;
+            Entity raw = sl.getEntity(data.getHoundTargetId());
+            LivingEntity target = (raw instanceof LivingEntity le && le.isAlive()) ? le : null;
+            Vec3 blastPos = player.position().add(horiz.scale(3.2)).add(0, 0.55, 0);
+
+            if (target != null) {
+                target.setDeltaMovement(Vec3.ZERO);
+                target.teleportTo(blastPos.x, blastPos.y, blastPos.z);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 14, 10, false, false));
+            }
+            sl.sendParticles(ParticleTypes.LAVA, blastPos.x, blastPos.y + 1.0, blastPos.z, 10, 1.2, 1.0, 1.2, 0.16);
+
+            if (ticks >= 65) {
                 boolean hakiEmpowered = data.getCoreHeat() >= 100.0F;
                 float mult = getDamageMultiplier(player);
-                Vec3 blastPos = jawPos;
 
-                sl.playSound(null, blastPos.x, blastPos.y, blastPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.2F, 0.55F);
-                sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, blastPos.x, blastPos.y + 0.6, blastPos.z, 3, 1.0, 0.6, 1.0, 0.0);
-                sl.sendParticles(ParticleTypes.LAVA, blastPos.x, blastPos.y + 0.8, blastPos.z, 45, 2.5, 1.2, 2.5, 0.25);
-                MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, blastPos.x, blastPos.y, blastPos.z, 8.0F, 22), sl, blastPos, 96.0);
+                sl.playSound(null, blastPos.x, blastPos.y, blastPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.50F);
+                sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, blastPos.x, blastPos.y + 0.6, blastPos.z, 3, 1.2, 0.8, 1.2, 0.0);
+                sl.sendParticles(ParticleTypes.LAVA, blastPos.x, blastPos.y + 0.8, blastPos.z, 55, 2.8, 1.4, 2.8, 0.28);
+                MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MAGMA_EXPLOSION, blastPos.x, blastPos.y, blastPos.z, 8.5F, 24), sl, blastPos, 96.0);
 
                 if (hakiEmpowered) {
-                    MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, blastPos.x, blastPos.y + 0.6, blastPos.z, 12.0F, 22), sl, blastPos, 112.0);
-                    sl.playSound(null, blastPos.x, blastPos.y, blastPos.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.6F, 0.7F);
+                    MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI, blastPos.x, blastPos.y + 0.8, blastPos.z, 14.0F, 26), sl, blastPos, 112.0);
+                    sl.playSound(null, blastPos.x, blastPos.y, blastPos.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.8F, 0.65F);
                 }
 
                 BlockPos g = findGround(sl, BlockPos.containing(blastPos.x, blastPos.y + 1.0, blastPos.z));
-                MaguPuddleEntity.spawn(sl, player, new Vec3(blastPos.x, g.getY() + 1.03, blastPos.z), 7.2F, 120, 2.6F);
+                MaguPuddleEntity.spawn(sl, player, new Vec3(blastPos.x, g.getY() + 1.03, blastPos.z), 7.5F, 130, 2.6F);
 
-                AABB aoe = new AABB(blastPos, blastPos).inflate(hakiEmpowered ? 9.5 : 8.0);
+                AABB aoe = new AABB(blastPos, blastPos).inflate(hakiEmpowered ? 10.0 : 8.5);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
-                    float dmg = ((e == target) ? 20.0F : 12.0F) * mult * (hakiEmpowered ? 1.25F : 1.0F);
+                    float dmg = ((e == target) ? 22.0F : 13.0F) * mult * (hakiEmpowered ? 1.25F : 1.0F);
                     e.invulnerableTime = 0;
                     e.hurt(sl.damageSources().playerAttack(player), dmg);
                     e.setSecondsOnFire(6);
                     Vec3 out = e.position().subtract(blastPos);
                     if (out.lengthSqr() < 0.05) out = horiz;
-                    e.setDeltaMovement(out.normalize().scale(2.1).add(0, 0.9, 0));
+                    e.setDeltaMovement(out.normalize().scale(2.2).add(0, 0.95, 0));
                     e.hurtMarked = true;
                     addCoreHeat(player, 6.0F);
                 }
@@ -874,10 +899,12 @@ public final class MaguSkillManager {
         player.hurtMarked = true;
         player.fallDistance = 0;
 
-        // Hat phan luc khoi den + tia LAVA + hoi nuoc trang neu luot tren nuoc
-        sl.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 0.1, player.getZ(), 3, 0.25, 0.2, 0.25, 0.05);
-        sl.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() - 0.2, player.getZ(), 6, 0.25, 0.4, 0.25, 0.04);
-        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() - 0.5, player.getZ(), 2, 0.25, 0.3, 0.25, 0.02);
+        // Hat Aura dung nham Logia: giot dung nham ri, tia lua, tro nui lua & manh magma
+        sl.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 0.6, player.getZ(), 4, 0.55, 0.65, 0.55, 0.06);
+        sl.sendParticles(ParticleTypes.DRIPPING_LAVA, player.getX(), player.getY() + 0.9, player.getZ(), 5, 0.45, 0.5, 0.45, 0.02);
+        sl.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 0.4, player.getZ(), 7, 0.5, 0.65, 0.5, 0.05);
+        sl.sendParticles(ParticleTypes.ASH, player.getX(), player.getY() + 0.8, player.getZ(), 6, 0.7, 0.7, 0.7, 0.02);
+        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() - 0.4, player.getZ(), 3, 0.3, 0.35, 0.3, 0.02);
 
         if (overWater) {
             sl.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() - 0.6, player.getZ(), 5, 0.45, 0.15, 0.45, 0.05);
