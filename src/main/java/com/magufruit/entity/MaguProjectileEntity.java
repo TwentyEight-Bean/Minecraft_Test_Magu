@@ -351,7 +351,8 @@ public class MaguProjectileEntity extends Entity {
         for (LivingEntity t : targets) {
             t.invulnerableTime = 0;
             if (owner != null) {
-                t.hurt(sl.damageSources().playerAttack(owner), finalDmg);
+                float boostedDmg = (pType == TYPE_DAI_FUNKA || pType == TYPE_INUGAMI_HOUND) ? MaguSkillManager.applyThermalIgnitionBonus(sl, t, finalDmg) : finalDmg;
+                t.hurt(sl.damageSources().playerAttack(owner), boostedDmg);
                 MaguSkillManager.addCoreHeat(owner, 6.5F);
             } else {
                 t.hurt(sl.damageSources().lava(), finalDmg);
@@ -366,6 +367,12 @@ public class MaguProjectileEntity extends Entity {
         }
 
         this.discard();
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        double r = Math.max(3.0, getScale() * 2.5 + 1.5);
+        return new AABB(getX() - r, getY() - r, getZ() - r, getX() + r, getY() + r, getZ() + r);
     }
 
     @Override

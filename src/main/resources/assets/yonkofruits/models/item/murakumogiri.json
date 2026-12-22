@@ -1227,8 +1227,8 @@
   "display": {
     "thirdperson_righthand": {
       "rotation": [
-        6,
-        0,
+        -6,
+        180,
         0
       ],
       "translation": [
@@ -1244,8 +1244,8 @@
     },
     "thirdperson_lefthand": {
       "rotation": [
-        6,
-        0,
+        -6,
+        180,
         0
       ],
       "translation": [
@@ -1261,8 +1261,8 @@
     },
     "firstperson_righthand": {
       "rotation": [
-        8,
         -8,
+        172,
         4
       ],
       "translation": [
@@ -1278,8 +1278,8 @@
     },
     "firstperson_lefthand": {
       "rotation": [
-        8,
-        8,
+        -8,
+        -172,
         -4
       ],
       "translation": [

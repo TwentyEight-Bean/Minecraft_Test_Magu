@@ -22,7 +22,7 @@ import java.util.Locale;
  * Bo lenh /gura & /fruit:
  *  - /gura give           : Nhan Trai Gura Gura + Dai Dao 3D Murakumogiri & kich hoat ngay
  *  - /gura weapon         : Trieu hoi Dai Dao Murakumogiri
- *  - /gura cooldown reset : Reset sach hoi chieu & hoi day 3 tich tru [F] de test Ultimate [R]
+ *  - /gura cooldown reset : Reset sach hoi chieu de test Ultimate [R]
  *  - /gura clear          : Go bo nang luc sach se
  *  - /gura gui | /fruit menu : Mo Bang Dieu Khien Thong Nhat
  *  - /gura config destruction <off|light|normal|brutal>
@@ -85,7 +85,7 @@ public final class GuraCommand {
                                         GuraCapabilityEvents.syncToAll(player);
                                     });
                                     ctx.getSource().sendSuccess(() ->
-                                            Component.literal("[Gura Gura no Mi] Da reset toan bo hoi chieu & hoi day 3 tich tru [F]!")
+                                            Component.literal("[Gura Gura no Mi] Da reset toan bo hoi chieu!")
                                                     .withStyle(ChatFormatting.AQUA), false);
                                     return 1;
                                 })))

@@ -6,25 +6,27 @@ public class GuraData implements IGuraData {
     private boolean hasFruit = false;
     private int activeFractureCount = 0;
 
-    private int vaultCharges = 3;
-    private int vaultRechargeTicks = 0;
-    private int vaultDashTicks = 0;
-    private double vaultDirX, vaultDirY, vaultDirZ;
-    private boolean diving = false;
+    private int fState = F_IDLE;
+    private int fStateTicks = 0;
+    private double fTargetX, fTargetY, fTargetZ;
 
-    private int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdCounter;
+    private int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdCounter;
     private int m1Combo, m1ResetTicks, m1AnimTicks;
 
-    private int kaishinTicks;
+    private boolean chargingZ;
+    private int zChargeTicks, kaishinTicks;
+
     private int ruptureAnimMode, ruptureAnimTicks;
 
     private int clampPhase, clampTicks;
+    private int clampLeftId = -1, clampRightId = -1;
     private double clampX, clampY, clampZ, clampRightX, clampRightZ;
 
     private int meidoPhase, meidoTicks;
 
     private int tsunamiTicks;
     private double tsunamiX, tsunamiY, tsunamiZ, tsunamiRightX, tsunamiRightZ;
+    private boolean tsunamiHakiEmpowered;
 
     private int shimaPhase, shimaTicks;
     private double shimaX, shimaY, shimaZ, shimaDirX, shimaDirZ;
@@ -37,18 +39,14 @@ public class GuraData implements IGuraData {
     @Override public int getActiveFractureCount() { return activeFractureCount; }
     @Override public void setActiveFractureCount(int count) { this.activeFractureCount = Math.max(0, Math.min(5, count)); }
 
-    @Override public int getVaultCharges() { return vaultCharges; }
-    @Override public void setVaultCharges(int charges) { this.vaultCharges = Math.max(0, Math.min(3, charges)); }
-    @Override public int getVaultRechargeTicks() { return vaultRechargeTicks; }
-    @Override public void setVaultRechargeTicks(int ticks) { this.vaultRechargeTicks = Math.max(0, ticks); }
-    @Override public int getVaultDashTicks() { return vaultDashTicks; }
-    @Override public void setVaultDashTicks(int ticks) { this.vaultDashTicks = Math.max(0, ticks); }
-    @Override public double getVaultDirX() { return vaultDirX; }
-    @Override public double getVaultDirY() { return vaultDirY; }
-    @Override public double getVaultDirZ() { return vaultDirZ; }
-    @Override public void setVaultDir(double x, double y, double z) { this.vaultDirX = x; this.vaultDirY = y; this.vaultDirZ = z; }
-    @Override public boolean isDiving() { return diving; }
-    @Override public void setDiving(boolean d) { this.diving = d; }
+    @Override public int getFState() { return fState; }
+    @Override public void setFState(int state) { this.fState = state; }
+    @Override public int getFStateTicks() { return fStateTicks; }
+    @Override public void setFStateTicks(int ticks) { this.fStateTicks = Math.max(0, ticks); }
+    @Override public double getFTargetX() { return fTargetX; }
+    @Override public double getFTargetY() { return fTargetY; }
+    @Override public double getFTargetZ() { return fTargetZ; }
+    @Override public void setFTarget(double x, double y, double z) { this.fTargetX = x; this.fTargetY = y; this.fTargetZ = z; }
 
     @Override public int getCdM1() { return cdM1; }
     @Override public void setCdM1(int t) { this.cdM1 = Math.max(0, t); }
@@ -64,6 +62,8 @@ public class GuraData implements IGuraData {
     @Override public void setCdV(int t) { this.cdV = Math.max(0, t); }
     @Override public int getCdR() { return cdR; }
     @Override public void setCdR(int t) { this.cdR = Math.max(0, t); }
+    @Override public int getCdF() { return cdF; }
+    @Override public void setCdF(int t) { this.cdF = Math.max(0, t); }
     @Override public int getCdCounter() { return cdCounter; }
     @Override public void setCdCounter(int t) { this.cdCounter = Math.max(0, t); }
 
@@ -74,6 +74,10 @@ public class GuraData implements IGuraData {
     @Override public int getM1AnimTicks() { return m1AnimTicks; }
     @Override public void setM1AnimTicks(int t) { this.m1AnimTicks = Math.max(0, t); }
 
+    @Override public boolean isChargingZ() { return chargingZ; }
+    @Override public void setChargingZ(boolean v) { this.chargingZ = v; }
+    @Override public int getZChargeTicks() { return zChargeTicks; }
+    @Override public void setZChargeTicks(int t) { this.zChargeTicks = Math.max(0, t); }
     @Override public int getKaishinTicks() { return kaishinTicks; }
     @Override public void setKaishinTicks(int t) { this.kaishinTicks = Math.max(0, t); }
 
@@ -86,6 +90,10 @@ public class GuraData implements IGuraData {
     @Override public void setClampPhase(int p) { this.clampPhase = p; }
     @Override public int getClampTicks() { return clampTicks; }
     @Override public void setClampTicks(int t) { this.clampTicks = Math.max(0, t); }
+    @Override public int getClampLeftId() { return clampLeftId; }
+    @Override public void setClampLeftId(int id) { this.clampLeftId = id; }
+    @Override public int getClampRightId() { return clampRightId; }
+    @Override public void setClampRightId(int id) { this.clampRightId = id; }
     @Override public double getClampX() { return clampX; }
     @Override public double getClampY() { return clampY; }
     @Override public double getClampZ() { return clampZ; }
@@ -112,6 +120,8 @@ public class GuraData implements IGuraData {
         this.tsunamiX = x; this.tsunamiY = y; this.tsunamiZ = z;
         this.tsunamiRightX = rx; this.tsunamiRightZ = rz;
     }
+    @Override public boolean isTsunamiHakiEmpowered() { return tsunamiHakiEmpowered; }
+    @Override public void setTsunamiHakiEmpowered(boolean v) { this.tsunamiHakiEmpowered = v; }
 
     @Override public int getShimaPhase() { return shimaPhase; }
     @Override public void setShimaPhase(int p) { this.shimaPhase = p; }
@@ -132,22 +142,20 @@ public class GuraData implements IGuraData {
 
     @Override
     public void resetAllCooldowns() {
-        cdM1 = 0; cdZ = 0; cdX = 0; cdC = 0; cdG = 0; cdV = 0; cdR = 0; cdCounter = 0;
-        vaultCharges = 3;
-        vaultRechargeTicks = 0;
+        cdM1 = 0; cdZ = 0; cdX = 0; cdC = 0; cdG = 0; cdV = 0; cdR = 0; cdF = 0; cdCounter = 0;
     }
 
     @Override
     public void resetTransientStates() {
         activeFractureCount = 0;
-        vaultDashTicks = 0;
-        diving = false;
+        fState = F_IDLE;
+        fStateTicks = 0;
         m1AnimTicks = 0;
-        kaishinTicks = 0;
+        chargingZ = false; zChargeTicks = 0; kaishinTicks = 0;
         ruptureAnimMode = 0; ruptureAnimTicks = 0;
-        clampPhase = 0; clampTicks = 0;
+        clampPhase = 0; clampTicks = 0; clampLeftId = -1; clampRightId = -1;
         meidoPhase = 0; meidoTicks = 0;
-        tsunamiTicks = 0;
+        tsunamiTicks = 0; tsunamiHakiEmpowered = false;
         shimaPhase = 0; shimaTicks = 0;
         fallImmuneTicks = 0;
     }
@@ -156,24 +164,24 @@ public class GuraData implements IGuraData {
     public void copyFrom(IGuraData o) {
         this.hasFruit = o.hasFruit();
         this.activeFractureCount = o.getActiveFractureCount();
-        this.vaultCharges = o.getVaultCharges();
-        this.vaultRechargeTicks = o.getVaultRechargeTicks();
-        this.vaultDashTicks = o.getVaultDashTicks();
-        this.vaultDirX = o.getVaultDirX(); this.vaultDirY = o.getVaultDirY(); this.vaultDirZ = o.getVaultDirZ();
-        this.diving = o.isDiving();
+        this.fState = o.getFState();
+        this.fStateTicks = o.getFStateTicks();
+        this.fTargetX = o.getFTargetX(); this.fTargetY = o.getFTargetY(); this.fTargetZ = o.getFTargetZ();
         this.cdM1 = o.getCdM1(); this.cdZ = o.getCdZ(); this.cdX = o.getCdX();
         this.cdC = o.getCdC(); this.cdG = o.getCdG(); this.cdV = o.getCdV();
-        this.cdR = o.getCdR(); this.cdCounter = o.getCdCounter();
+        this.cdR = o.getCdR(); this.cdF = o.getCdF(); this.cdCounter = o.getCdCounter();
         this.m1Combo = o.getM1Combo(); this.m1ResetTicks = o.getM1ResetTicks(); this.m1AnimTicks = o.getM1AnimTicks();
-        this.kaishinTicks = o.getKaishinTicks();
+        this.chargingZ = o.isChargingZ(); this.zChargeTicks = o.getZChargeTicks(); this.kaishinTicks = o.getKaishinTicks();
         this.ruptureAnimMode = o.getRuptureAnimMode(); this.ruptureAnimTicks = o.getRuptureAnimTicks();
         this.clampPhase = o.getClampPhase(); this.clampTicks = o.getClampTicks();
+        this.clampLeftId = o.getClampLeftId(); this.clampRightId = o.getClampRightId();
         this.clampX = o.getClampX(); this.clampY = o.getClampY(); this.clampZ = o.getClampZ();
         this.clampRightX = o.getClampRightX(); this.clampRightZ = o.getClampRightZ();
         this.meidoPhase = o.getMeidoPhase(); this.meidoTicks = o.getMeidoTicks();
         this.tsunamiTicks = o.getTsunamiTicks();
         this.tsunamiX = o.getTsunamiX(); this.tsunamiY = o.getTsunamiY(); this.tsunamiZ = o.getTsunamiZ();
         this.tsunamiRightX = o.getTsunamiRightX(); this.tsunamiRightZ = o.getTsunamiRightZ();
+        this.tsunamiHakiEmpowered = o.isTsunamiHakiEmpowered();
         this.shimaPhase = o.getShimaPhase(); this.shimaTicks = o.getShimaTicks();
         this.shimaX = o.getShimaX(); this.shimaY = o.getShimaY(); this.shimaZ = o.getShimaZ();
         this.shimaDirX = o.getShimaDirX(); this.shimaDirZ = o.getShimaDirZ();
@@ -183,16 +191,16 @@ public class GuraData implements IGuraData {
     @Override
     public void saveNBT(CompoundTag tag) {
         tag.putBoolean("GuraHasFruit", hasFruit);
-        tag.putInt("GuraVaultCharges", vaultCharges);
         tag.putInt("GuraCdZ", cdZ); tag.putInt("GuraCdX", cdX); tag.putInt("GuraCdC", cdC);
         tag.putInt("GuraCdG", cdG); tag.putInt("GuraCdV", cdV); tag.putInt("GuraCdR", cdR);
+        tag.putInt("GuraCdF", cdF);
     }
 
     @Override
     public void loadNBT(CompoundTag tag) {
         hasFruit = tag.getBoolean("GuraHasFruit");
-        vaultCharges = tag.contains("GuraVaultCharges") ? tag.getInt("GuraVaultCharges") : 3;
         cdZ = tag.getInt("GuraCdZ"); cdX = tag.getInt("GuraCdX"); cdC = tag.getInt("GuraCdC");
         cdG = tag.getInt("GuraCdG"); cdV = tag.getInt("GuraCdV"); cdR = tag.getInt("GuraCdR");
+        cdF = tag.getInt("GuraCdF");
     }
 }

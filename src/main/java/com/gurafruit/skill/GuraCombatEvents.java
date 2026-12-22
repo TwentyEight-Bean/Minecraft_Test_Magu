@@ -31,7 +31,19 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  *  2) Tectonic Impact: Mien sat thuong roi sau [F]; roi >= 5 block tao song nut nhe don co/hoa.
  */
 public final class GuraCombatEvents {
+    private static final java.util.Map<java.util.UUID, Long> FRACTURE_MARKED_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
+
     private GuraCombatEvents() {}
+
+    /** Danh dau muc tieu bi ep nat boi [C] Spatial Clamp (5 giay) -> [X] kich no cong huong +35% True Damage! */
+    public static void markFractureTarget(ServerLevel sl, LivingEntity target) {
+        FRACTURE_MARKED_UNTIL.put(target.getUUID(), sl.getGameTime() + 100L);
+    }
+
+    public static boolean consumeFractureMark(ServerLevel sl, LivingEntity target) {
+        Long until = FRACTURE_MARKED_UNTIL.remove(target.getUUID());
+        return until != null && sl.getGameTime() <= until;
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttack(LivingAttackEvent event) {
@@ -66,12 +78,12 @@ public final class GuraCombatEvents {
             if (!data.hasFruit()) return;
             float dist = event.getDistance();
 
-            if (data.isDiving() || data.getFallImmuneTicks() > 0) {
+            if (data.getFState() == IGuraData.F_HOVER_AIM || data.getFState() == IGuraData.F_SLAM_DIVE || data.getFallImmuneTicks() > 0) {
                 event.setDamageMultiplier(0.0F);
                 event.setCanceled(true);
             }
 
-            if (dist >= 5.0F && !data.isDiving()) {
+            if (dist >= 5.0F && data.getFState() != IGuraData.F_SLAM_DIVE) {
                 ServerLevel sl = player.serverLevel();
                 Vec3 pos = player.position();
                 VolcanicTerrainDestroyer.clearFoliageInRadius(sl, pos, 4.5);

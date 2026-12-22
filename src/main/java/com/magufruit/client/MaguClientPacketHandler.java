@@ -5,6 +5,7 @@ import com.magufruit.client.gui.MaguConfigScreen;
 import com.magufruit.network.MaguDamageNumberS2C;
 import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.OpenConfigGuiS2C;
+import com.magufruit.network.SyncClientConfigS2C;
 import com.magufruit.network.SyncMaguDataS2C;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -53,6 +54,10 @@ public final class MaguClientPacketHandler {
 
     public static void handleDamageNumber(MaguDamageNumberS2C m) {
         MaguClientVfxState.addDamagePopup(m);
+    }
+
+    public static void handleClientConfigSync(SyncClientConfigS2C m) {
+        MaguClientVfxState.clientCameraShakeScale = Math.max(0.0F, Math.min(1.0F, m.cameraShakePercent / 100.0F));
     }
 
     public static void openConfigGui(OpenConfigGuiS2C m) {

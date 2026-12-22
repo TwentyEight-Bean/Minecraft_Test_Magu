@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -25,7 +26,9 @@ public final class GuraCapabilityEvents {
     public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
         if (event.getObject() instanceof Player) {
             if (!event.getObject().getCapability(GuraDataProvider.GURA_DATA).isPresent()) {
-                event.addCapability(CAP_ID, new GuraDataProvider());
+                GuraDataProvider provider = new GuraDataProvider();
+                event.addCapability(CAP_ID, provider);
+                event.addListener(provider::invalidate);
             }
         }
     }
@@ -43,17 +46,45 @@ public final class GuraCapabilityEvents {
 
     @SubscribeEvent
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) syncToAll(sp);
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.setNoGravity(false);
+            syncToAll(sp);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.setNoGravity(false);
+            sp.getCapability(GuraDataProvider.GURA_DATA).ifPresent(IGuraData::resetTransientStates);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.setNoGravity(false);
+            sp.getCapability(GuraDataProvider.GURA_DATA).ifPresent(data -> {
+                data.resetTransientStates();
+                syncToAll(sp);
+            });
+        }
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) syncToAll(sp);
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.setNoGravity(false);
+            syncToAll(sp);
+        }
     }
 
     @SubscribeEvent
     public static void onChangedDim(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) syncToAll(sp);
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.setNoGravity(false);
+            syncToAll(sp);
+        }
     }
 
     @SubscribeEvent

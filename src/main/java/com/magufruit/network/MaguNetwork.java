@@ -58,10 +58,16 @@ public final class MaguNetwork {
                 .decoder(QuickFruitActionC2S::decode).encoder(QuickFruitActionC2S::encode).consumerMainThread(QuickFruitActionC2S::handle).add();
         CHANNEL.messageBuilder(MaguDamageNumberS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(MaguDamageNumberS2C::decode).encoder(MaguDamageNumberS2C::encode).consumerMainThread(MaguDamageNumberS2C::handle).add();
+        CHANNEL.messageBuilder(SyncClientConfigS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(SyncClientConfigS2C::decode).encoder(SyncClientConfigS2C::encode).consumerMainThread(SyncClientConfigS2C::handle).add();
     }
 
     public static void sendToServer(Object msg) {
         CHANNEL.sendToServer(msg);
+    }
+
+    public static void sendToAll(Object msg) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), msg);
     }
 
     public static void sendToPlayer(Object msg, ServerPlayer player) {

@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
@@ -95,6 +96,13 @@ public class MaguVfxEntity extends Entity {
         if (!this.level().isClientSide && ageTicks >= getMaxLife()) {
             this.discard();
         }
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        double rx = Math.max(4.0, getParamA() + 4.0);
+        double ry = Math.max(4.0, getParamB() + 4.0);
+        return new AABB(getX() - rx, getY() - 3.0, getZ() - rx, getX() + rx, getY() + ry, getZ() + rx);
     }
 
     @Override

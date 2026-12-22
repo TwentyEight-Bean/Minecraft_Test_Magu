@@ -1205,6 +1205,26 @@ public final class MaguProceduralMeshes {
         }
     }
 
+
+    /**
+     * Hieu ung kich no nhiet Thermal Ignition (+20% dame combo lua / superheat vung dung nham):
+     * Cot lua xoan nho gon + vong tro sang ruc boc len tu muc tieu!
+     */
+    public static void renderThermalIgnitionBurst(PoseStack ps, MultiBufferSource buffers,
+                                                  Vec3 pos, float scale, float progress, float timeTicks) {
+        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
+        float h = scale * (1.1F + progress * 1.4F);
+        float r = scale * (0.35F + progress * 0.45F);
+        ps.pushPose();
+        ps.translate(pos.x, pos.y, pos.z);
+        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 22.0F));
+        renderScrollingCylinderY(ps, emissiveGlow(buffers, TEX_MAGMA_AURA),
+                0.0F, h, r * 0.72F, r * 1.15F, 14, 1.0F, 0.72F, 0.22F, fade * 0.88F, -(timeTicks * 0.16F) % 1.0F, 1.4F);
+        renderSphere(ps, emissiveGlow(buffers, TEX_MAGMA_CORE),
+                r * 0.65F, 8, 10, 1.0F, 0.94F, 0.58F, fade * 0.92F, LightTexture.FULL_BRIGHT);
+        ps.popPose();
+    }
+
     public static void renderMagmaExplosionBurst(PoseStack ps, MultiBufferSource buffers,
                                                  Vec3 pos, float radius, float progress, float timeTicks) {
         float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);

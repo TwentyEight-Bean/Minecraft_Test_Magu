@@ -23,6 +23,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.level.ClipContext;
@@ -43,14 +44,14 @@ import java.util.UUID;
  * Bo xu ly trung tam toan bo 8 ky nang Magu Magu no Mi + Core Heat + Magma Walker + Volcanic Immunity.
  */
 public final class MaguSkillManager {
-    public static final int CD_M1 = 8;
-    public static final int CD_Z = 100;   // 5.0s
-    public static final int CD_X = 150;   // 7.5s
-    public static final int CD_C = 190;   // 9.5s
-    public static final int CD_G = 220;   // 11.0s
-    public static final int CD_V = 280;   // 14.0s
-    public static final int CD_R = 400;   // 20.0s
-    public static final int CD_F = 80;    // 4.0s
+    public static final int CD_M1 = 16;   // x2 cooldown
+    public static final int CD_Z = 200;   // 10.0s (x2)
+    public static final int CD_X = 300;   // 15.0s (x2)
+    public static final int CD_C = 380;   // 19.0s (x2)
+    public static final int CD_G = 440;   // 22.0s (x2)
+    public static final int CD_V = 560;   // 28.0s (x2)
+    public static final int CD_R = 800;   // 40.0s (x2)
+    public static final int CD_F = 160;   // 8.0s (x2)
 
     public static final int Z_MAX_CHARGE = 24;   // 1.2s
     public static final int C_HOLD_THRESHOLD = 8; // 0.4s
@@ -64,6 +65,7 @@ public final class MaguSkillManager {
     private MaguSkillManager() {}
 
     public static void handleInput(ServerPlayer player, int action) {
+        if (player.isSpectator() || !player.isAlive()) return;
         player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
             if (!data.hasFruit()) return;
             if (data.isInvulnerableSkillState()) return;
@@ -88,6 +90,28 @@ public final class MaguSkillManager {
     // =========================================================================
     // CORE HEAT & DOMAIN BUFF HELPERS
     // =========================================================================
+    /**
+     * COMBO MAGU — THERMAL IGNITION:
+     * Muc tieu dang bi dot chay (hoac dung tren Vung Dung Nham) se nhan +20% sat thuong kich no nhiet!
+     */
+    public static float applyThermalIgnitionBonus(ServerLevel sl, LivingEntity target, float baseDamage) {
+        if (target.isOnFire() || !sl.getEntitiesOfClass(MaguPuddleEntity.class, target.getBoundingBox().inflate(2.5)).isEmpty()) {
+            MaguNetwork.sendNear(
+                    new MaguEffectS2C(MaguEffectS2C.FX_THERMAL_IGNITION, target.getX(), target.getY() + 0.5, target.getZ(), 2.6F, 12),
+                    sl, target.position(), 56.0
+            );
+            sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.9F, 1.35F);
+            return baseDamage * 1.20F;
+        }
+        return baseDamage;
+    }
+
+    public static boolean isEnemyTarget(ServerPlayer caster, LivingEntity entity) {
+        if (!entity.isAlive() || entity.getUUID().equals(caster.getUUID())) return false;
+        if (entity instanceof TamableAnimal pet && caster.getUUID().equals(pet.getOwnerUUID())) return false;
+        return true;
+    }
+
     public static void addCoreHeat(ServerPlayer player, float delta) {
         float heatMult = MaguConfig.HEAT_GAIN_MULTIPLIER.get().floatValue();
         player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
@@ -217,7 +241,7 @@ public final class MaguSkillManager {
 
             AABB box = new AABB(aim, aim).inflate(5.2);
             for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
-                t.hurt(sl.damageSources().playerAttack(player), 14.5F * mult);
+                t.hurt(sl.damageSources().playerAttack(player), applyThermalIgnitionBonus(sl, t, 14.5F * mult));
                 t.setSecondsOnFire(5);
                 t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 32, 3));
                 Vec3 pull = aim.subtract(t.position()).scale(0.45);
@@ -305,6 +329,15 @@ public final class MaguSkillManager {
             }
 
             float dmg = 11.5F * getDamageMultiplier(player);
+            // COMBO [X] + Vung Dung Nham co san: Kich no phun trao phu cac vung dung nham trong 6 block!
+            for (MaguPuddleEntity pud : sl.getEntitiesOfClass(MaguPuddleEntity.class, new AABB(pillarPos, pillarPos).inflate(6.0, 2.0, 6.0))) {
+                if (pud.getAgeTicks() > 6 && player.getUUID().equals(pud.getOwnerUuid())) {
+                    MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_THERMAL_IGNITION, pud.getX(), pud.getY() + 0.2, pud.getZ(), 3.2F, 14), sl, pud.position(), 64.0);
+                    sl.sendParticles(ParticleTypes.LAVA, pud.getX(), pud.getY() + 1.0, pud.getZ(), 14, 0.9, 1.5, 0.9, 0.2);
+                    pud.setAgeTicks(Math.max(0, pud.getAgeTicks() - 35)); // Keo dai thoi gian ton tai vung dung nham
+                }
+            }
+
             AABB box = new AABB(pillarPos.x - 3.2, pillarPos.y - 1.0, pillarPos.z - 3.2,
                     pillarPos.x + 3.2, pillarPos.y + height, pillarPos.z + 3.2);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> en != player && en.isAlive())) {
@@ -478,8 +511,8 @@ public final class MaguSkillManager {
                 MaguPuddleEntity.spawn(sl, player, new Vec3(blastPos.x, g.getY() + 1.03, blastPos.z), 7.6F, 130, 2.6F);
 
                 AABB aoe = new AABB(blastPos, blastPos).inflate(hakiEmpowered ? 10.0 : 8.5);
-                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
-                    float dmg = ((e == target) ? 23.0F : 14.0F) * mult * (hakiEmpowered ? 1.25F : 1.0F);
+                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, en -> isEnemyTarget(player, en))) {
+                    float dmg = applyThermalIgnitionBonus(sl, e, ((e == target) ? 23.0F : 14.0F) * mult * (hakiEmpowered ? 1.25F : 1.0F));
                     e.invulnerableTime = 0;
                     e.hurt(sl.damageSources().playerAttack(player), dmg);
                     e.setSecondsOnFire(7);
@@ -536,10 +569,17 @@ public final class MaguSkillManager {
             return;
         }
 
-        // Pha 2 (7..14 ticks / 0.35s - 0.7s): Luot chop nhoang 13 block theo huong ngam
+        // Pha 2 (7..14 ticks / 0.35s - 0.7s): Luot chop nhoang 13 block (tu dong bam doc len troi don muc tieu dang chay sau [C]!)
         if (phase == 2) {
-            Vec3 look = player.getLookAngle().normalize();
-            player.setDeltaMovement(look.x * 1.95, look.y * 0.65, look.z * 1.95);
+            Vec3 dashDir = player.getLookAngle().normalize();
+            AABB airScan = player.getBoundingBox().inflate(14.0, 10.0, 14.0);
+            List<LivingEntity> burningAir = sl.getEntitiesOfClass(LivingEntity.class, airScan,
+                    en -> isEnemyTarget(player, en) && en.isOnFire() && !en.onGround()
+                            && en.position().subtract(player.getEyePosition()).normalize().dot(dashDir) > 0.65);
+            if (!burningAir.isEmpty()) {
+                dashDir = burningAir.get(0).position().add(0, 0.6, 0).subtract(player.getEyePosition()).normalize();
+            }
+            player.setDeltaMovement(dashDir.x * 1.98, Math.max(-0.35, dashDir.y * 1.35), dashDir.z * 1.98);
             player.hurtMarked = true;
             player.fallDistance = 0;
 
@@ -580,7 +620,7 @@ public final class MaguSkillManager {
 
                 // Sat thuong cuc lon xuyen 50% giap len muc tieu chinh
                 if (primary != null) {
-                    dealArmorPiercingDamage(sl, player, primary, 28.0F * mult, 0.50F);
+                    dealArmorPiercingDamage(sl, player, primary, applyThermalIgnitionBonus(sl, primary, 28.0F * mult), 0.50F);
                     primary.setSecondsOnFire(7);
                     primary.setDeltaMovement(player.getLookAngle().normalize().scale(2.2).add(0, 0.75, 0));
                     primary.hurtMarked = true;
@@ -590,7 +630,7 @@ public final class MaguSkillManager {
                 // Song ap luc day vang & choang 1.2s toan bo mob khac trong ban kinh 12 block (CHỈ miễn casterUuid)
                 AABB aoe = new AABB(impactPos, impactPos).inflate(empowered ? 14.5 : 12.0);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe,
-                        en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
+                        en -> isEnemyTarget(player, en))) {
                     if (e != primary) {
                         dealArmorPiercingDamage(sl, player, e, 12.0F * mult, 0.50F);
                         e.setSecondsOnFire(4);
@@ -830,7 +870,7 @@ public final class MaguSkillManager {
             // Sat thuong khoi dau + lam cham cuc manh toan bo ke dich trong ban kinh 24 block (tru casterUuid)
             AABB initBox = new AABB(center, center).inflate(24.0, 16.0, 24.0);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, initBox,
-                    en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
+                    en -> isEnemyTarget(player, en))) {
                 dealArmorPiercingDamage(sl, player, e, 18.0F * getDamageMultiplier(player), 0.45F);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 65, 4));
                 e.setSecondsOnFire(6);
@@ -876,7 +916,7 @@ public final class MaguSkillManager {
         if (t % 20 == 0) {
             AABB domainBox = new AABB(center, center).inflate(24.0, 10.0, 24.0);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, domainBox,
-                    en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
+                    en -> isEnemyTarget(player, en))) {
                 e.hurt(sl.damageSources().playerAttack(player), 3.5F * getDamageMultiplier(player));
                 e.setSecondsOnFire(3);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 26, 1, false, false));
@@ -887,7 +927,7 @@ public final class MaguSkillManager {
         if (t > 20 && t % 36 == 0) {
             AABB domainBox = new AABB(center, center).inflate(23.0, 12.0, 23.0);
             List<LivingEntity> enemies = sl.getEntitiesOfClass(LivingEntity.class, domainBox,
-                    en -> en.isAlive() && !en.getUUID().equals(player.getUUID()));
+                    en -> isEnemyTarget(player, en));
             if (!enemies.isEmpty()) {
                 for (int i = 0; i < 2; i++) {
                     LivingEntity chosen = enemies.get(sl.random.nextInt(enemies.size()));
@@ -942,7 +982,7 @@ public final class MaguSkillManager {
         // 1) Hut xoay manh toan bo ke dich trong ban kinh 26 block vao trung tam lanh dia (CHI mien cho casterUuid!)
         AABB pullBox = new AABB(center, center).inflate(26.0, 18.0, 26.0);
         List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, pullBox,
-                en -> en.isAlive() && !en.getUUID().equals(player.getUUID()));
+                en -> isEnemyTarget(player, en));
         for (LivingEntity e : victims) {
             Vec3 toCenter = eyeCenter.subtract(e.position());
             double horizDist = Math.sqrt(toCenter.x * toCenter.x + toCenter.z * toCenter.z);
@@ -1024,7 +1064,7 @@ public final class MaguSkillManager {
 
         AABB finBox = new AABB(center, center).inflate(25.0, 18.0, 25.0);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, finBox,
-                en -> en.isAlive() && !en.getUUID().equals(player.getUUID()))) {
+                en -> isEnemyTarget(player, en))) {
             dealArmorPiercingDamage(sl, player, e, 30.0F * mult, 0.50F);
             e.setSecondsOnFire(8);
             Vec3 out = e.position().subtract(center);
@@ -1095,11 +1135,18 @@ public final class MaguSkillManager {
             }
         }
 
-        double speed = nearSurface ? 1.18 : 0.94;
+        // Da giam 50% toc do bay (0.59 sat dat / 0.47 tren khong) & dong bo truc tiep xuong Client de bay tu do len troi!
+        double speed = nearSurface ? 0.59 : 0.47;
         Vec3 look = player.getLookAngle().normalize();
-        player.setDeltaMovement(look.x * speed, look.y * speed * 0.85 + 0.03, look.z * speed);
+        double vx = look.x * speed;
+        // Bay len troi muot khi nhin len, luon giu do nang nhe (+0.04) de khong bi trong luc keo roi khi nhin ngang!
+        double vy = (look.y >= -0.05) ? (look.y * speed + 0.045) : (look.y * speed * 0.85);
+        double vz = look.z * speed;
+        player.setOnGround(false);
+        player.setDeltaMovement(vx, vy, vz);
         player.hurtMarked = true;
         player.fallDistance = 0;
+        MaguNetwork.sendToPlayer(new MaguEffectS2C(MaguEffectS2C.FX_SURGE_VELOCITY, vx, vy, vz, 1.0F, 1), player);
 
         // Hat Aura dung nham Logia: giot dung nham ri, tia lua, tro nui lua & manh magma
         sl.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 0.6, player.getZ(), 4, 0.55, 0.65, 0.55, 0.06);
@@ -1171,6 +1218,7 @@ public final class MaguSkillManager {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (player.isSpectator() || !player.isAlive()) return;
 
         player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
             if (!data.hasFruit()) return;
@@ -1208,26 +1256,27 @@ public final class MaguSkillManager {
                 }
             }
 
-            // Tu luc [Z] & [C]
+            // Tu luc [Z] & [C] (Da sua bug clamp Z -> auto-release chuan o 1.2s + 0.2s!)
             if (data.getChargingSkill() == IMaguData.CHARGE_Z) {
                 int ct = data.getChargeTicks() + 1;
-                data.setChargeTicks(Math.min(ct, Z_MAX_CHARGE));
+                data.setChargeTicks(ct);
                 dirty = true;
                 ServerLevel sl = player.serverLevel();
                 Vec3 h = player.getEyePosition().add(player.getLookAngle().scale(1.1)).add(0, -0.25, 0);
                 sl.sendParticles(ParticleTypes.FLAME, h.x, h.y, h.z, 4, 0.45, 0.45, 0.45, 0.03);
                 sl.sendParticles(ParticleTypes.ASH, h.x, h.y, h.z, 3, 0.5, 0.5, 0.5, 0.02);
-                if (ct >= Z_MAX_CHARGE + 6) releaseChargeZ(player, data);
+                if (ct >= Z_MAX_CHARGE + 4) releaseChargeZ(player, data);
             } else if (data.getChargingSkill() == IMaguData.CHARGE_C) {
                 int ct = data.getChargeTicks() + 1;
-                data.setChargeTicks(Math.min(ct, 18));
+                data.setChargeTicks(ct);
                 dirty = true;
                 if (ct >= 18) releaseChargeC(player, data);
             }
 
-            // Khoi tro nhe tren tay phai khi tay khong
+            // Khoi tro nhe tren tay phai khi tay khong (chong vector 0 khi nhin thang len/xuong)
             if (player.getMainHandItem().isEmpty() && player.tickCount % 6 == 0 && !data.isSurgeActive()) {
-                Vec3 right = player.getLookAngle().cross(new Vec3(0, 1, 0)).normalize();
+                Vec3 rawRight = player.getLookAngle().cross(new Vec3(0, 1, 0));
+                Vec3 right = rawRight.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : rawRight.normalize();
                 Vec3 arm = player.position().add(0, 1.05, 0).add(right.scale(0.42));
                 player.serverLevel().sendParticles(ParticleTypes.ASH, arm.x, arm.y, arm.z, 1, 0.08, 0.08, 0.08, 0.01);
                 player.serverLevel().sendParticles(ParticleTypes.FLAME, arm.x, arm.y, arm.z, 1, 0.05, 0.05, 0.05, 0.005);
@@ -1243,7 +1292,11 @@ public final class MaguSkillManager {
             tickPunkHazardPull(player, data);
             tickMagmaSurge(player, data);
 
-            if (dirty || player.tickCount % 4 == 0) {
+            boolean activelyCasting = data.getChargingSkill() != IMaguData.CHARGE_NONE
+                    || data.getHoundPhase() > 0 || data.getMeigoPhase() > 0
+                    || data.getStormTicks() > 0 || data.getDomainCastTicks() > 0
+                    || data.getDomainPullTicks() > 0 || data.getEruptionTicks() > 0;
+            if (dirty || activelyCasting || player.tickCount % 4 == 0) {
                 MaguCapabilityEvents.syncToAll(player);
             }
         });
@@ -1258,7 +1311,7 @@ public final class MaguSkillManager {
         Vec3 end = origin.add(dir.scale(reach));
         AABB box = new AABB(origin, end).inflate(radius);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
-                en -> en.isAlive() && !en.getUUID().equals(caster.getUUID()))) {
+                en -> isEnemyTarget(caster, en))) {
             Vec3 rel = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(origin);
             double proj = rel.dot(dir);
             if (proj >= -0.5 && proj <= reach + 0.5) {
@@ -1296,7 +1349,7 @@ public final class MaguSkillManager {
 
     public static BlockPos findGround(ServerLevel level, BlockPos start) {
         BlockPos.MutableBlockPos p = start.mutable();
-        for (int i = 0; i < 22; i++) {
+        for (int i = 0; i < 30; i++) {
             if (level.getBlockState(p).blocksMotion() && !level.getBlockState(p.above()).blocksMotion()) {
                 return p.immutable();
             }

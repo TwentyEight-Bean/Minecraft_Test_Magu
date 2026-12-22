@@ -89,6 +89,7 @@ public class UpdateMaguConfigC2S {
                 MaguConfig.REAL_FIRE.set(m.realFire);
                 MaguConfig.SHOW_DAMAGE_NUMBERS.set(m.showDamageNumbers);
                 MaguConfig.COMMON_SPEC.save();
+                MaguNetwork.sendToAll(new SyncClientConfigS2C(shakePct));
 
                 // Dong bo muc Camera Shake % xuong tat ca Client dang online!
                 player.displayClientMessage(

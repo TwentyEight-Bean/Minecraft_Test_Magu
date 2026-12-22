@@ -1,20 +1,21 @@
 package com.magufruit.capability;
 
 import com.magufruit.MaguFruitMod;
+import com.magufruit.config.MaguConfig;
 import com.magufruit.network.MaguNetwork;
+import com.magufruit.network.SyncClientConfigS2C;
 import com.magufruit.network.SyncMaguDataS2C;
+import com.magufruit.skill.MaguSkillManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-/**
- * Dang ky, gan va dong bo Capability magu_data khi dang nhap, chet/hoi sinh, chuyen chieu khong gian.
- */
 public final class MaguCapabilityEvents {
     private static final ResourceLocation CAP_ID = new ResourceLocation(MaguFruitMod.MOD_ID, "magu_data");
 
@@ -28,7 +29,9 @@ public final class MaguCapabilityEvents {
     public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
         if (event.getObject() instanceof Player) {
             if (!event.getObject().getCapability(MaguDataProvider.MAGU_DATA).isPresent()) {
-                event.addCapability(CAP_ID, new MaguDataProvider());
+                MaguDataProvider provider = new MaguDataProvider();
+                event.addCapability(CAP_ID, provider);
+                event.addListener(provider::invalidate);
             }
         }
     }
@@ -46,7 +49,31 @@ public final class MaguCapabilityEvents {
 
     @SubscribeEvent
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) syncToAll(sp);
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            MaguNetwork.sendToPlayer(new SyncClientConfigS2C(MaguConfig.CAMERA_SHAKE_PERCENT.get()), sp);
+            syncToAll(sp);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
+                MaguSkillManager.stopMagmaSurge(sp, data, false);
+                data.resetTransientStates();
+            });
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
+                MaguSkillManager.stopMagmaSurge(sp, data, false);
+                data.resetTransientStates();
+                syncToAll(sp);
+            });
+        }
     }
 
     @SubscribeEvent

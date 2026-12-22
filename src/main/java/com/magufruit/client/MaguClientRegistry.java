@@ -8,6 +8,7 @@ import com.gurafruit.client.render.TectonicSlabRenderer;
 import com.gurafruit.registry.GuraEntities;
 import com.magufruit.MaguFruitMod;
 import com.magufruit.client.hud.MaguHudOverlay;
+import com.magufruit.client.hud.YonkoCastBarOverlay;
 import com.magufruit.client.render.MaguFakeDebrisRenderer;
 import com.magufruit.client.render.MaguProjectileRenderer;
 import com.magufruit.client.render.MaguPuddleRenderer;
@@ -70,6 +71,7 @@ public final class MaguClientRegistry {
         event.registerAboveAll("yonko_shattered_sky", GuraHudOverlay.HUD_SHATTERED_SKY);
         event.registerAboveAll("yonko_magu_hud", MaguHudOverlay.HUD_MAGU);
         event.registerAboveAll("yonko_gura_hud", GuraHudOverlay.HUD_GURA);
+        event.registerAboveAll("yonko_cast_bar", YonkoCastBarOverlay.HUD_CAST_BAR);
         event.registerAboveAll("yonko_impact_frame", MaguHudOverlay.HUD_IMPACT_FRAME);
     }
 }

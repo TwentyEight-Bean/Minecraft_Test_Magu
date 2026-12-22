@@ -17,6 +17,8 @@ import java.util.Random;
  *  - Danh sach So Sat Thuong Noi 3D (DamagePopup) + Bang Tong Dame Combo (Combo DMG Counter)
  */
 public final class MaguClientVfxState {
+    public static float clientCameraShakeScale = 1.0F;
+
     public static float shakeIntensity = 0.0F;
     public static int shakeTicks = 0;
     public static int shakeMaxTicks = 1;
@@ -61,14 +63,20 @@ public final class MaguClientVfxState {
         public double x, y, z;
         public double prevX, prevY, prevZ;
         public double vx, vy, vz;
-        public final float amount;
-        public final int style;
-        public final String text;
+        public float amount;
+        public int style;
+        public String text;
+        public final double originX, originY, originZ;
+        public final int attackerId;
         public int age = 0;
         public final int maxAge;
 
-        public DamagePopup(double x, double y, double z, float amount, int style) {
-            // Tan rong nhe quanh muc tieu de don combo lien thanh khong de len nhau
+        public DamagePopup(double x, double y, double z, float amount, int style, int attackerId) {
+            this.originX = x;
+            this.originY = y;
+            this.originZ = z;
+            this.attackerId = attackerId;
+
             double spread = (style == MaguDamageNumberS2C.STYLE_CRITICAL_HAKI) ? 0.55 : 0.42;
             this.x = x + (POPUP_RAND.nextDouble() - 0.5) * spread * 2.0;
             this.y = y + (POPUP_RAND.nextDouble() - 0.25) * 0.40;
@@ -84,8 +92,10 @@ public final class MaguClientVfxState {
             this.amount = amount;
             this.style = style;
             this.maxAge = (style == MaguDamageNumberS2C.STYLE_CRITICAL_HAKI) ? 30 : 24;
+            rebuildText();
+        }
 
-            // Dinh dang so dame gon dep: 15 thay vi 15.0, 14.5 giu 1 chu so thap phan
+        public void rebuildText() {
             float rounded = Math.round(amount * 10.0F) / 10.0F;
             String numStr = (Math.abs(rounded - Math.round(rounded)) < 0.05F)
                     ? String.valueOf(Math.round(rounded))
@@ -95,10 +105,33 @@ public final class MaguClientVfxState {
     }
 
     public static void addDamagePopup(MaguDamageNumberS2C msg) {
-        if (DAMAGE_POPUPS.size() >= 64) {
-            DAMAGE_POPUPS.remove(0);
+        // Gop 2 goi tin sat thuong xuyen giap (physical + indirectMagic) cung 1 tick tren cung 1 muc tieu -> 1 con so duy nhat sach dep!
+        boolean merged = false;
+        for (int i = DAMAGE_POPUPS.size() - 1; i >= 0; i--) {
+            DamagePopup p = DAMAGE_POPUPS.get(i);
+            if (p.age <= 1 && p.attackerId == msg.attackerId && p.style != MaguDamageNumberS2C.STYLE_BURN_DOT
+                    && msg.style != MaguDamageNumberS2C.STYLE_BURN_DOT) {
+                double dx = p.originX - msg.x, dy = p.originY - msg.y, dz = p.originZ - msg.z;
+                if (dx * dx + dy * dy + dz * dz < 1.25) {
+                    p.amount += msg.amount;
+                    if (msg.style == MaguDamageNumberS2C.STYLE_CRITICAL_HAKI || p.amount >= 18.0F) {
+                        p.style = MaguDamageNumberS2C.STYLE_CRITICAL_HAKI;
+                    } else if (p.amount >= 8.0F) {
+                        p.style = MaguDamageNumberS2C.STYLE_HEAVY;
+                    }
+                    p.rebuildText();
+                    merged = true;
+                    break;
+                }
+            }
         }
-        DAMAGE_POPUPS.add(new DamagePopup(msg.x, msg.y, msg.z, msg.amount, msg.style));
+
+        if (!merged) {
+            if (DAMAGE_POPUPS.size() >= 64) {
+                DAMAGE_POPUPS.remove(0);
+            }
+            DAMAGE_POPUPS.add(new DamagePopup(msg.x, msg.y, msg.z, msg.amount, msg.style, msg.attackerId));
+        }
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.getId() == msg.attackerId) {
@@ -107,9 +140,24 @@ public final class MaguClientVfxState {
                 comboHitCount = 0;
             }
             comboDamageTotal += msg.amount;
-            comboHitCount++;
+            if (!merged) {
+                comboHitCount++;
+            }
             comboResetTicks = COMBO_MAX_TICKS;
         }
+    }
+
+    public static void clearAll() {
+        shakeIntensity = 0.0F;
+        shakeTicks = 0;
+        impactFrameTicks = 0;
+        volcanicSkyStrength = 0.0F;
+        volcanicSkyTicks = 0;
+        comboDamageTotal = 0.0F;
+        comboHitCount = 0;
+        comboResetTicks = 0;
+        ACTIVE_BURSTS.clear();
+        DAMAGE_POPUPS.clear();
     }
 
     public static void handleEffect(int type, double x, double y, double z, float intensity, int durationTicks, float yaw) {
@@ -118,6 +166,14 @@ public final class MaguClientVfxState {
         double dist = mc.player != null ? mc.player.position().distanceTo(pos) : 0.0;
         float falloff = (float) Math.max(0.0, 1.0 - dist / 64.0);
 
+        if (type == MaguEffectS2C.FX_SURGE_VELOCITY) {
+            if (mc.player != null) {
+                mc.player.setOnGround(false);
+                mc.player.setDeltaMovement(x, y, z);
+                mc.player.hasImpulse = true;
+            }
+            return;
+        }
         switch (type) {
             case MaguEffectS2C.FX_CAMERA_SHAKE -> triggerShake(intensity * falloff, durationTicks);
             case MaguEffectS2C.FX_CONQUEROR_HAKI -> {
@@ -131,7 +187,7 @@ public final class MaguClientVfxState {
                 triggerShake(Math.min(2.2F, 0.22F * intensity) * falloff, 14);
                 ACTIVE_BURSTS.add(new WorldBurst(type, pos, intensity, durationTicks, yaw));
             }
-            case MaguEffectS2C.FX_WARNING_RING, MaguEffectS2C.FX_MELEE_ARC -> {
+            case MaguEffectS2C.FX_WARNING_RING, MaguEffectS2C.FX_MELEE_ARC, MaguEffectS2C.FX_THERMAL_IGNITION -> {
                 ACTIVE_BURSTS.add(new WorldBurst(type, pos, intensity, durationTicks, yaw));
             }
             case MaguEffectS2C.FX_VOLCANIC_SKY -> {

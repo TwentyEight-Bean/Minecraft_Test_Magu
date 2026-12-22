@@ -10,12 +10,13 @@ import java.util.function.Supplier;
 public class GuraInputC2S {
     public static final int ACTION_M1 = 0;
     public static final int ACTION_Z_PRESS = 1;
-    public static final int ACTION_X_PRESS = 2;
-    public static final int ACTION_C_PRESS = 3;
-    public static final int ACTION_G_PRESS = 4;
-    public static final int ACTION_V_PRESS = 5;
-    public static final int ACTION_R_PRESS = 6;
-    public static final int ACTION_F_PRESS = 7;
+    public static final int ACTION_Z_RELEASE = 2;
+    public static final int ACTION_X_PRESS = 3;
+    public static final int ACTION_C_PRESS = 4;
+    public static final int ACTION_G_PRESS = 5;
+    public static final int ACTION_V_PRESS = 6;
+    public static final int ACTION_R_PRESS = 7;
+    public static final int ACTION_F_PRESS = 8; // Sovereign's Leap: Nhip 1 -> Nhip 2 -> Phong som Nhip 3!
 
     private final int action;
 

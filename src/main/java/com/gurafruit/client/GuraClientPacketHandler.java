@@ -17,14 +17,16 @@ public final class GuraClientPacketHandler {
         e.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
             d.setHasFruit(m.hasFruit);
             d.setActiveFractureCount(m.activeFractureCount);
-            d.setVaultCharges(m.vaultCharges);
-            d.setVaultRechargeTicks(m.vaultRechargeTicks);
-            d.setVaultDashTicks(m.vaultDashTicks);
-            d.setDiving(m.diving);
+            d.setFState(m.fState);
+            d.setFStateTicks(m.fStateTicks);
+            d.setFTarget(m.fTargetX, m.fTargetY, m.fTargetZ);
             d.setCdM1(m.cdM1); d.setCdZ(m.cdZ); d.setCdX(m.cdX);
-            d.setCdC(m.cdC); d.setCdG(m.cdG); d.setCdV(m.cdV); d.setCdR(m.cdR);
+            d.setCdC(m.cdC); d.setCdG(m.cdG); d.setCdV(m.cdV);
+            d.setCdR(m.cdR); d.setCdF(m.cdF);
             d.setM1Combo(m.m1Combo);
             d.setM1AnimTicks(m.m1AnimTicks);
+            d.setChargingZ(m.chargingZ);
+            d.setZChargeTicks(m.zChargeTicks);
             d.setKaishinTicks(m.kaishinTicks);
             d.setRuptureAnimMode(m.ruptureAnimMode);
             d.setRuptureAnimTicks(m.ruptureAnimTicks);
@@ -40,6 +42,6 @@ public final class GuraClientPacketHandler {
     }
 
     public static void handleEffect(GuraEffectS2C m) {
-        GuraClientVfxState.handleEffect(m.effectType, m.x, m.y, m.z, m.intensity, m.durationTicks, m.yaw);
+        GuraClientVfxState.handleEffect(m);
     }
 }

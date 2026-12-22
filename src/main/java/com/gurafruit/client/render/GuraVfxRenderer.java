@@ -23,7 +23,7 @@ public class GuraVfxRenderer extends EntityRenderer<GuraVfxEntity> {
         ps.pushPose();
         switch (e.getVfxType()) {
             case GuraVfxEntity.TYPE_TSUNAMI_WAVE ->
-                    GuraProceduralMeshes.renderTsunamiWave(ps, buffers, e.getDir(), a, b, prog, time);
+                    GuraProceduralMeshes.renderTsunamiWave(ps, buffers, e.level(), e.position(), e.getDir(), a, b, prog, time);
             case GuraVfxEntity.TYPE_QUAKE_PILLAR ->
                     GuraProceduralMeshes.renderQuakePillar(ps, buffers, a, b, prog, time);
             case GuraVfxEntity.TYPE_TECTONIC_RIFT ->

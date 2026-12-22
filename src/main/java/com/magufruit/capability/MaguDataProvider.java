@@ -22,6 +22,10 @@ public class MaguDataProvider implements ICapabilitySerializable<CompoundTag> {
         return cap == MAGU_DATA ? optional.cast() : LazyOptional.empty();
     }
 
+    public void invalidate() {
+        optional.invalidate();
+    }
+
     @Override
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();

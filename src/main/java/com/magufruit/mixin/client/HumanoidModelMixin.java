@@ -91,70 +91,92 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             this.rightLeg.visible = true;
             this.leftLeg.visible = true;
 
-            // [R] Shima Yurashi 4 Pha: Nhay cao (+10.5b) -> Lo lung tum bau troi -> Be nghieng -> Vo troi!
+            // [R] Shima Yurashi 4 Pha: Nhay +16b -> Gong 2 tay dinh troi -> Lao cam thien thach -> Dam dat!
             int sp = g.getShimaPhase();
             if (sp > 0) {
                 float tremor = Mth.sin(ageInTicks * 2.8F) * 0.08F;
                 if (sp == 1) {
-                    // Pha 1: Nhay vot len bau troi (co goi, 2 tay vung cao tao da)
-                    float p = Mth.clamp(g.getShimaTicks() / 14.0F, 0.0F, 1.0F);
-                    this.rightArm.xRot = Mth.lerp(p, -0.8F, -2.35F);
-                    this.leftArm.xRot = Mth.lerp(p, -0.8F, -2.35F);
-                    this.rightArm.zRot = 0.45F * p;
-                    this.leftArm.zRot = -0.45F * p;
-                    this.rightLeg.xRot = -0.55F * p;
-                    this.leftLeg.xRot = 0.35F * p;
-                    this.head.xRot = -0.25F * p;
+                    int st = g.getShimaTicks();
+                    if (st <= 8) {
+                        // 0.4s ha trong tam rung dat lay da nhay Ultimate
+                        float p = st / 8.0F;
+                        this.body.xRot = 0.32F * p;
+                        this.rightArm.xRot = 0.55F * p;
+                        this.leftArm.xRot = 0.55F * p;
+                        this.rightLeg.zRot = 0.26F * p;
+                        this.leftLeg.zRot = -0.26F * p;
+                    } else {
+                        float p = Mth.clamp((st - 8) / 16.0F, 0.0F, 1.0F);
+                        this.rightArm.xRot = Mth.lerp(p, 0.5F, -2.55F);
+                        this.leftArm.xRot = Mth.lerp(p, 0.5F, -2.55F);
+                        this.rightArm.zRot = 0.55F * p;
+                        this.leftArm.zRot = -0.55F * p;
+                        this.rightLeg.xRot = -0.58F * p;
+                        this.leftLeg.xRot = 0.36F * p;
+                        this.head.xRot = -0.28F * p;
+                    }
                 } else if (sp == 2) {
-                    // Pha 2: Lo lung tren khong trung, dung tan uy phong vuon 2 tay nam chat bau troi!
-                    float p = Mth.clamp((g.getShimaTicks() - 14) / 18.0F, 0.0F, 1.0F);
-                    this.rightArm.xRot = -1.52F + tremor;
-                    this.leftArm.xRot = -1.52F - tremor;
-                    this.rightArm.zRot = 1.08F * p;
-                    this.leftArm.zRot = -1.08F * p;
-                    this.rightLeg.zRot = 0.24F;
-                    this.leftLeg.zRot = -0.24F;
-                    this.head.xRot = -0.20F;
+                    // Pha 2: Lo lung tren dinh +16b, gong 2 nam dam chan dong + Haki Ba Vuong!
+                    float p = Mth.clamp((g.getShimaTicks() - 16) / 14.0F, 0.0F, 1.0F);
+                    this.rightArm.xRot = -2.65F + tremor;
+                    this.leftArm.xRot = -2.65F - tremor;
+                    this.rightArm.zRot = Mth.lerp(p, 0.55F, 0.92F);
+                    this.leftArm.zRot = Mth.lerp(p, -0.55F, -0.92F);
+                    this.head.xRot = 0.35F * p; // Nhin thang xuong vung no ben duoi!
+                    this.rightLeg.zRot = 0.25F;
+                    this.leftLeg.zRot = -0.25F;
                 } else if (sp == 3) {
-                    // Pha 3: Be nghieng the gioi — Tay Trai keo len troi, Tay Phai giat xuong dat, than nghieng manh!
-                    float p = Mth.clamp((g.getShimaTicks() - 46) / 10.0F, 0.0F, 1.0F);
-                    this.leftArm.xRot = Mth.lerp(p, -1.52F, -2.68F) + tremor;
-                    this.leftArm.zRot = Mth.lerp(p, -1.08F, -0.50F);
-                    this.rightArm.xRot = Mth.lerp(p, -1.52F, -0.22F) - tremor;
-                    this.rightArm.zRot = Mth.lerp(p, 1.08F, 0.55F);
-                    this.body.zRot = 0.36F * p;
-                    this.head.zRot = 0.26F * p;
-                    this.rightLeg.zRot = 0.28F;
-                    this.leftLeg.zRot = -0.28F;
+                    // Pha 3: Meteor Slam — Gop 2 nam dam lao cam thang dung xuong dat!
+                    this.rightArm.xRot = -2.95F;
+                    this.leftArm.xRot = -2.95F;
+                    this.rightArm.zRot = -0.20F;
+                    this.leftArm.zRot = 0.20F;
+                    this.body.xRot = 0.42F;
+                    this.head.xRot = 0.45F;
                 } else {
-                    // Pha 4: Dap vo truc nghieng
-                    this.rightArm.xRot = -1.55F;
-                    this.leftArm.xRot = -1.55F;
-                    this.rightArm.yRot = 0.45F;
-                    this.leftArm.yRot = -0.45F;
+                    // Pha 4: Tu the dap 2 tay xuong day ho thien thach!
+                    this.body.xRot = 0.52F;
+                    this.rightArm.xRot = -0.65F;
+                    this.leftArm.xRot = -0.65F;
+                    this.rightArm.zRot = 0.35F;
+                    this.leftArm.zRot = -0.35F;
+                    this.rightLeg.xRot = -0.35F;
+                    this.leftLeg.xRot = 0.35F;
                 }
                 return;
             }
 
-            // [F] Earthsplitter Dive: Tu the lao cam sao bang
-            if (g.isDiving()) {
-                this.rightArm.xRot = -2.95F;
-                this.leftArm.xRot = -2.95F;
-                this.rightArm.zRot = -0.15F;
-                this.leftArm.zRot = 0.15F;
-                this.body.xRot = 0.38F;
-                this.rightLeg.xRot = 0.25F;
-                this.leftLeg.xRot = -0.20F;
+            // [F] Sovereign's Leap — Nhip 1 Stomp Windup / Nhip 2 Hover Aim / Nhip 3 Slam Dive!
+            int fState = g.getFState();
+            if (fState == com.gurafruit.capability.IGuraData.F_STOMP_WINDUP) {
+                // Nhac cao chan phai (hoac nhac duoi dai dao Murakumogiri) chuan bi giam no!
+                float p = Mth.clamp(g.getFStateTicks() / 14.0F, 0.0F, 1.0F);
+                float tremor = Mth.sin(ageInTicks * 2.8F) * 0.06F;
+                this.rightLeg.xRot = Mth.lerp(p, 0.0F, -1.25F) + tremor;
+                this.leftLeg.xRot = 0.15F * p;
+                this.rightArm.xRot = Mth.lerp(p, -0.4F, -2.35F);
+                this.leftArm.xRot = -0.85F * p;
+                this.body.xRot = -0.14F * p;
                 return;
-            }
-
-            // [F] Tectonic Vault Dash: Tu the phong luot khong trung manh me!
-            if (g.getVaultDashTicks() > 0) {
-                this.body.xRot = 0.32F;
-                this.rightArm.xRot = -1.85F;
-                this.leftArm.xRot = 0.85F;
-                this.rightLeg.xRot = -0.58F;
-                this.leftLeg.xRot = 0.65F;
+            } else if (fState == com.gurafruit.capability.IGuraData.F_HOVER_AIM) {
+                // Lo lung roi nhe nhu cong long: giang nhe 2 tay & chan giu thang bang ngam 30 block!
+                float sway = Mth.sin(ageInTicks * 0.25F) * 0.05F;
+                this.rightArm.xRot = -1.10F + sway;
+                this.rightArm.zRot = 0.65F;
+                this.leftArm.xRot = -0.95F - sway;
+                this.leftArm.zRot = -0.65F;
+                this.rightLeg.xRot = -0.35F;
+                this.leftLeg.xRot = 0.22F;
+                return;
+            } else if (fState == com.gurafruit.capability.IGuraData.F_SLAM_DIVE) {
+                // Lao dap vo khong gian: gio nam dam / dai dao bo thang xuong muc tieu!
+                this.rightArm.xRot = -2.95F;
+                this.leftArm.xRot = -2.75F;
+                this.rightArm.zRot = -0.18F;
+                this.leftArm.zRot = 0.18F;
+                this.body.xRot = 0.42F;
+                this.rightLeg.xRot = 0.28F;
+                this.leftLeg.xRot = -0.22F;
                 return;
             }
 
@@ -177,20 +199,55 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 return;
             }
 
-            // [V] Twin Tsunamis Pha 1: Bat cheo -> Dam bung 2 ben
+            // [V] Twin Tsunamis — 4-Stage Keyframe Dual-Arm Side-Strike Animation (Ticks 1..22):
+            //   Stage 1 (1..6)  : Wind-up — Bat cheo 2 tay truoc nguc, gom vai, co goi tu luc
+            //   Stage 2 (7..11) : Dual Side-Strike — Dam bung cuc manh 2 canh tay sang ngang +-90° (T-Strike!)
+            //   Stage 3 (12..17): Impact Hold & Recoil — Giu the dang rong rung chan, ngua nhe nguc
+            //   Stage 4 (18..22): Recovery — Thu tay muot ve tu the chien dau
             int ts = g.getTsunamiTicks();
-            if (ts > 0 && ts <= 18) {
-                if (ts < 10) {
-                    this.rightArm.xRot = -1.15F;
-                    this.leftArm.xRot = -1.15F;
-                    this.rightArm.yRot = 0.68F;
-                    this.leftArm.yRot = -0.68F;
+            if (ts > 0 && ts <= 22) {
+                float tremor = Mth.sin(ageInTicks * 3.0F) * 0.07F;
+                if (ts <= 6) {
+                    float p = ts / 6.0F;
+                    float e = p * p * (3.0F - 2.0F * p); // smoothstep
+                    this.rightArm.xRot = Mth.lerp(e, -0.30F, -1.28F);
+                    this.leftArm.xRot  = Mth.lerp(e, -0.30F, -1.28F);
+                    this.rightArm.yRot = Mth.lerp(e, 0.0F, 0.78F);   // Cheo vao nguc trai
+                    this.leftArm.yRot  = Mth.lerp(e, 0.0F, -0.78F);  // Cheo vao nguc phai
+                    this.rightArm.zRot = Mth.lerp(e, 0.0F, -0.22F);
+                    this.leftArm.zRot  = Mth.lerp(e, 0.0F, 0.22F);
+                    this.body.xRot     = 0.18F * e;
+                    this.rightLeg.zRot = 0.20F * e;
+                    this.leftLeg.zRot  = -0.20F * e;
+                } else if (ts <= 11) {
+                    float p = (ts - 6) / 5.0F;
+                    float snap = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p); // ease-out cubic cuc nhanh!
+                    this.rightArm.xRot = Mth.lerp(snap, -1.28F, -1.52F);
+                    this.leftArm.xRot  = Mth.lerp(snap, -1.28F, -1.52F);
+                    this.rightArm.yRot = Mth.lerp(snap, 0.78F, -0.18F);
+                    this.leftArm.yRot  = Mth.lerp(snap, -0.78F, 0.18F);
+                    this.rightArm.zRot = Mth.lerp(snap, -0.22F, 1.56F);  // Bung thang sang ben phai!
+                    this.leftArm.zRot  = Mth.lerp(snap, 0.22F, -1.56F);  // Bung thang sang ben trai!
+                    this.body.xRot     = Mth.lerp(snap, 0.18F, -0.12F);  // Uon nguc khi bung luc!
+                    this.head.xRot     = -0.18F * snap;
+                    this.rightLeg.zRot = 0.24F;
+                    this.leftLeg.zRot  = -0.24F;
+                } else if (ts <= 17) {
+                    this.rightArm.xRot = -1.52F + tremor;
+                    this.leftArm.xRot  = -1.52F - tremor;
+                    this.rightArm.zRot = 1.56F + tremor * 0.5F;
+                    this.leftArm.zRot  = -1.56F - tremor * 0.5F;
+                    this.body.xRot     = -0.10F;
+                    this.head.xRot     = -0.14F;
+                    this.rightLeg.zRot = 0.24F;
+                    this.leftLeg.zRot  = -0.24F;
                 } else {
-                    float p = Mth.clamp((ts - 10) / 5.0F, 0.0F, 1.0F);
-                    this.rightArm.xRot = -1.55F;
-                    this.leftArm.xRot = -1.55F;
-                    this.rightArm.zRot = 1.48F * p;
-                    this.leftArm.zRot = -1.48F * p;
+                    float p = (ts - 17) / 5.0F;
+                    this.rightArm.xRot = Mth.lerp(p, -1.52F, -0.35F);
+                    this.leftArm.xRot  = Mth.lerp(p, -1.52F, -0.35F);
+                    this.rightArm.zRot = Mth.lerp(p, 1.56F, 0.12F);
+                    this.leftArm.zRot  = Mth.lerp(p, -1.56F, -0.12F);
+                    this.body.xRot     = Mth.lerp(p, -0.10F, 0.0F);
                 }
                 return;
             }
@@ -209,22 +266,23 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 return;
             }
 
-            // [Z] Kaishin: Ticks 1..6 keo tay phai ve sau -> Ticks 7..13 dam thoc bung ve phia truoc!
+            // [Z] Kaishin Tap / Hold: Gong keo tay phai ra sau (rung tang dan) -> Dam thoc xoay than bung luc!
+            if (g.isChargingZ()) {
+                float p = Mth.clamp(g.getZChargeTicks() / 16.0F, 0.0F, 1.0F);
+                float vib = Mth.sin(ageInTicks * 3.2F) * 0.05F * p;
+                this.rightArm.xRot = Mth.lerp(p, -0.35F, 0.88F) + vib;
+                this.rightArm.zRot = 0.36F * p;
+                this.leftArm.xRot = -1.38F * p;
+                this.body.yRot = 0.34F * p;
+                return;
+            }
             int kt = g.getKaishinTicks();
             if (kt > 0) {
-                if (kt < 7) {
-                    float p = Mth.clamp(kt / 6.0F, 0.0F, 1.0F);
-                    this.rightArm.xRot = Mth.lerp(p, -0.4F, 0.85F);
-                    this.rightArm.zRot = 0.34F * p;
-                    this.leftArm.xRot = -1.35F * p;
-                    this.body.yRot = 0.30F * p;
-                } else {
-                    float p = Mth.clamp((kt - 7) / 4.0F, 0.0F, 1.0F);
-                    this.rightArm.xRot = Mth.lerp(p, -1.78F, -1.52F);
-                    this.rightArm.yRot = -0.18F;
-                    this.leftArm.xRot = 0.55F;
-                    this.body.yRot = -0.35F;
-                }
+                float p = Mth.clamp((kt - 7) / 5.0F, 0.0F, 1.0F);
+                this.rightArm.xRot = Mth.lerp(p, -1.78F, -1.48F);
+                this.rightArm.yRot = -0.18F;
+                this.leftArm.xRot = 0.55F;
+                this.body.yRot = -0.36F;
                 return;
             }
 

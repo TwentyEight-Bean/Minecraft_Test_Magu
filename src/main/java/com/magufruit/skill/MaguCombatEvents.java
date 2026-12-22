@@ -34,7 +34,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  *  5) Hien thi so sat thuong noi 3D (Damage Numbers) chuan xac sau giap qua LivingDamageEvent.
  */
 public final class MaguCombatEvents {
-    public static final int REFLEX_COOLDOWN = 90; // 4.5 giay
+    public static final int REFLEX_COOLDOWN = 180; // 9.0 giay (x2)
 
     private MaguCombatEvents() {}
 

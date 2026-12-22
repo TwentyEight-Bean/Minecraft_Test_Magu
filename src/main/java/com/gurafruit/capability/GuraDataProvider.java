@@ -22,6 +22,10 @@ public class GuraDataProvider implements ICapabilitySerializable<CompoundTag> {
         return cap == GURA_DATA ? optional.cast() : LazyOptional.empty();
     }
 
+    public void invalidate() {
+        optional.invalidate();
+    }
+
     @Override
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();

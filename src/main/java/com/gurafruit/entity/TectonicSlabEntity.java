@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
@@ -80,6 +81,12 @@ public class TectonicSlabEntity extends Entity {
         if (!this.level().isClientSide && ageTicks >= getMaxLife()) {
             this.discard();
         }
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        double h = Math.max(4.0, getSlabHeight() + 2.0);
+        return new AABB(getX() - 3.5, getY() - 1.0, getZ() - 3.5, getX() + 3.5, getY() + h, getZ() + 3.5);
     }
 
     @Override

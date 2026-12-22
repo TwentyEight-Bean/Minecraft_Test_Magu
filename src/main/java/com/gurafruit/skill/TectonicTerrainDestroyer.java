@@ -3,7 +3,6 @@ package com.gurafruit.skill;
 import com.magufruit.config.MaguConfig;
 import com.magufruit.skill.VolcanicTerrainDestroyer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -13,15 +12,103 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * He thong pha huy dia chat rieng cho Gura Gura no Mi:
- *  - Luon don sach 100% co, hoa, bui ram, tuyet mong de VFX mat dat phang muot.
- *  - Khi destruction != OFF: duc ho/ranh dut gay lom chom tu nhien bang da vo dia chat
- *    (Cobblestone, Cobbled Deepslate, Cracked Stone/Deepslate Bricks, Gravel, Coarse Dirt, Basalt).
- *  - San phang dau truong [R] Shima Yurashi thanh mat phang da vo dut gay rong lon.
- *  - Quet sach co/la/hang rao cho [V] Dual Tsunami ma TUYET DOI KHONG do nuoc vinh vien gay lag map.
+ * He thong pha huy dia chat cho Gura Gura no Mi (v3.1):
+ *  1) carveMeteorCrater   : Ho cau lom 360 do nhu thien thach dam xuong (R=20b, sau 12b) + vanh mieng ho + dung flag 2 chong lag!
+ *  2) carveSeismicCrater  : Ho chan dong lom chom tu nhien cho cac chieu [Z]/[X]/[C]/[G]/[F] Dive.
+ *  3) sweepTsunamiPath    : Quet sach toan bo be ngang 20b cho Song Than [V] (don ca cay go, la, co, hoa, hang rao & u dat can duong).
  */
 public final class TectonicTerrainDestroyer {
     private TectonicTerrainDestroyer() {}
+
+    /**
+     * DAO HO THIEN THACH HINH CAU LOM 360 DO CHO ULTIMATE [R] SHIMA YURASHI:
+     *  - Tron deu ca 2 ben Trai & Phai theo phuong trinh ban cau: depth(r) = maxDepth * sqrt(1 - (r/R)^2).
+     *  - Don sach toan bo cay coi, doi dat, block phia tren mat san trong ban kinh ho (len +22 block).
+     *  - Tao vanh mieng ho nang nhe (+1..2 block da vo) o mep ngoai 0.94R..1.12R giong ho thien thach that.
+     *  - Dung setBlock flag 2 de tranh bao neighbor-update khi dao ~8,000 block -> muot khong drop TPS!
+     */
+    public static void carveMeteorCrater(ServerLevel sl, Vec3 center, double radius, double maxDepth) {
+        VolcanicTerrainDestroyer.clearFoliageInRadius(sl, center, radius + 5.0);
+        if (!MaguConfig.isMapDestructionEnabled()) return;
+
+        double mult = Mth.clamp(MaguConfig.getEffectiveDestructionMultiplier(), 0.45, 1.55);
+        double effR = Mth.clamp(radius * mult, 10.0, 27.0);
+        double effDepth = Mth.clamp(maxDepth * mult, 5.5, 16.0);
+
+        RandomSource rand = sl.random;
+        int outerInt = Mth.ceil(effR * 1.15) + 1;
+        int cx = Mth.floor(center.x);
+        int baseY = Mth.floor(center.y) - 1; // Cao do mat dat tai tam va cham
+        int cz = Mth.floor(center.z);
+        int minWorldY = sl.getMinBuildHeight() + 5;
+        BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
+
+        for (int dx = -outerInt; dx <= outerInt; dx++) {
+            for (int dz = -outerInt; dz <= outerInt; dz++) {
+                double dist = Math.sqrt(dx * dx + dz * dz);
+                double ang = Math.atan2(dz, dx);
+                // Ria meo tu nhien nhe (~7%) de khong bi qua cung nhung van tron deu 360 do!
+                double rLocal = effR * (1.0 + 0.065 * Math.sin(ang * 7.0 + cx * 0.13) + 0.035 * Math.cos(ang * 13.0));
+                double norm = dist / rLocal;
+                if (norm > 1.14) continue;
+
+                int wx = cx + dx;
+                int wz = cz + dz;
+
+                if (norm <= 1.0) {
+                    // --- BEN TRONG LONG HO CAU LOM (Phuong trinh ban cau thien thach!) ---
+                    double hemi = Math.sqrt(Math.max(0.0, 1.0 - norm * norm));
+                    double jitter = (hashNoise(wx, wz) - 0.5) * 1.35;
+                    int carveDepth = Math.max(1, (int) Math.round(effDepth * hemi + jitter));
+                    int floorY = Math.max(minWorldY, baseY - carveDepth);
+
+                    // 1) Don sach toan bo block tu floorY + 1 len toi baseY + 22 (pha ca doi nui & cay cao!)
+                    for (int y = baseY + 22; y > floorY; y--) {
+                        mp.set(wx, y, wz);
+                        BlockState st = sl.getBlockState(mp);
+                        if (!st.isAir() && !VolcanicTerrainDestroyer.isProtectedBlock(sl, mp, st)) {
+                            sl.setBlock(mp, Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+
+                    // 2) Lat day ho & vach long ho bang da vo dia chat (co khe nong ruc o day sau nhat!)
+                    for (int layer = 0; layer <= 1; layer++) {
+                        int y = floorY - layer;
+                        if (y < minWorldY) break;
+                        mp.set(wx, y, wz);
+                        BlockState st = sl.getBlockState(mp);
+                        if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, mp, st)) {
+                            BlockState craterMat = pickMeteorCraterBlock(wx, wz, norm, layer == 0, rand);
+                            sl.setBlock(mp, craterMat, 2);
+                        }
+                    }
+                } else {
+                    // --- VANH MIENG HO THIEN THACH (0.98R .. 1.14R): Nang nhe 1-2 block da vo & don co/cay! ---
+                    BlockPos topSolid = findSolidSurfaceNear(sl, wx, baseY + 3, wz);
+                    if (topSolid == null) continue;
+                    for (int up = 1; up <= 8; up++) {
+                        mp.set(wx, topSolid.getY() + up, wz);
+                        BlockState ast = sl.getBlockState(mp);
+                        if (VolcanicTerrainDestroyer.isSoftFoliage(ast) || ast.is(BlockTags.LEAVES) || ast.is(BlockTags.LOGS)) {
+                            sl.setBlock(mp, Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+                    double rimFactor = 1.0 - ((norm - 1.0) / 0.14);
+                    int rimH = (rimFactor > 0.45 && rand.nextFloat() < 0.72F) ? (rimFactor > 0.78 ? 2 : 1) : 0;
+                    for (int h = 1; h <= rimH; h++) {
+                        mp.set(wx, topSolid.getY() + h, wz);
+                        BlockState cur = sl.getBlockState(mp);
+                        if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, mp, cur)) {
+                            sl.setBlock(mp, pickSeismicRemnantBlock(wx, wz, norm, rand), 2);
+                        }
+                    }
+                    if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, topSolid, sl.getBlockState(topSolid))) {
+                        sl.setBlock(topSolid, pickSeismicRemnantBlock(wx, wz, norm, rand), 2);
+                    }
+                }
+            }
+        }
+    }
 
     public static void carveSeismicCrater(ServerLevel sl, Vec3 center, double radius, double maxDepth) {
         VolcanicTerrainDestroyer.clearFoliageInRadius(sl, center, radius + 2.2);
@@ -41,8 +128,7 @@ public final class TectonicTerrainDestroyer {
             for (int dz = -rInt; dz <= rInt; dz++) {
                 double dist = Math.sqrt(dx * dx + dz * dz);
                 double ang = Math.atan2(dz, dx);
-                // Ria dut gay lom chom kieu chan dong dia chat (khong tron vo cam)
-                double jagged = 1.0 + 0.18 * Math.sin(ang * 6.0 + cx * 0.2) + 0.10 * Math.cos(ang * 11.0);
+                double jagged = 1.0 + 0.16 * Math.sin(ang * 6.0 + cx * 0.2) + 0.09 * Math.cos(ang * 11.0);
                 double norm = dist / (radius * jagged);
                 if (norm > 1.05) continue;
 
@@ -57,11 +143,9 @@ public final class TectonicTerrainDestroyer {
                     }
                 }
 
-                // Do sau lom chom + them khe nut tut sau 1-2 block ngau nhien
                 double noise = hashNoise(cx + dx, cz + dz);
-                double rawDepth = (1.0 - norm * norm) * maxDepth + (noise - 0.45) * 1.5;
+                double rawDepth = (1.0 - norm * norm) * maxDepth + (noise - 0.45) * 1.4;
                 int carveSteps = norm < 0.88 ? Math.max(0, (int) Math.round(rawDepth)) : 0;
-                // Khe nut hep tut sau them 1 block doc theo duong dut gay
                 if (norm < 0.78 && Math.abs(Math.sin(ang * 4.0 + noise * 1.4)) < 0.14) {
                     carveSteps += 1;
                 }
@@ -83,9 +167,6 @@ public final class TectonicTerrainDestroyer {
         }
     }
 
-    /**
-     * Xe ranh dut gay dai doc theo huong tan cong ([Z] Hold Kaishin, [G] Tenchi Meido, [M1] Bisento Finisher).
-     */
     public static void carveSeismicTrench(ServerLevel sl, Vec3 start, Vec3 horizDir, double length, double halfWidth, double depth) {
         Vec3 dir = new Vec3(horizDir.x, 0, horizDir.z);
         if (dir.lengthSqr() < 1e-5) dir = new Vec3(0, 0, 1);
@@ -100,227 +181,98 @@ public final class TectonicTerrainDestroyer {
     }
 
     /**
-     * SAN BANG TOAN BO DAU TRUONG [R] SHIMA YURASHI (Pha 2):
-     * Don sach cay coi, go dat, co, hoa, block nho cao tren mat san chan Caster thanh 1 mat phang
-     * da vo dut gay hung vi (Cobbled Deepslate, Cracked Deepslate Bricks, Cobblestone, Basalt, Gravel).
+     * QUET SACH TOAN BO BE NGANG SONG THAN [V] (CLEAR MAP CUC SACH, CHONG CAY COI & U DAT XUYEN SONG!):
+     *  - Quet doc theo chieu rong width vuong goc voi moveDir, day 3.5 block doc huong tien.
+     *  - Don sach 100% co, hoa, la, THAN CAY GO (LOGS), hang rao, tuyet, bui ram.
+     *  - Bao nhe cac u dat/co/cat nho cao hon mat dat trung binh de duong song phang muot va ro net!
+     *  - TUYET DOI khong dat block nuoc nguon vinh vien gay ngap map; bao ve Bedrock & TileEntity.
      */
-    public static void flattenTectonicArena(ServerLevel sl, Vec3 center, double radius) {
-        VolcanicTerrainDestroyer.clearFoliageInRadius(sl, center, radius + 3.0);
-        if (!MaguConfig.isMapDestructionEnabled()) return;
-
-        double mult = Mth.clamp(MaguConfig.getEffectiveDestructionMultiplier(), 0.4, 1.5);
-        radius = Mth.clamp(radius * mult, 10.0, 28.0);
-
-        RandomSource rand = sl.random;
-        int rInt = Mth.ceil(radius + 1.0);
-        int cx = Mth.floor(center.x);
-        int baseY = Mth.floor(center.y) - 1;
-        int cz = Mth.floor(center.z);
-        BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
-
-        for (int dx = -rInt; dx <= rInt; dx++) {
-            for (int dz = -rInt; dz <= rInt; dz++) {
-                double dist = Math.sqrt(dx * dx + dz * dz);
-                double ang = Math.atan2(dz, dx);
-                double norm = dist / (radius * (1.0 + 0.06 * Math.sin(ang * 8.0)));
-                if (norm > 1.02) continue;
-
-                int wx = cx + dx;
-                int wz = cz + dz;
-
-                // 1) Don sach moi block phia tren mat san (baseY + 1 -> baseY + 20)
-                for (int y = baseY + 1; y <= baseY + 20; y++) {
-                    mp.set(wx, y, wz);
-                    BlockState st = sl.getBlockState(mp);
-                    if (!st.isAir() && !VolcanicTerrainDestroyer.isProtectedBlock(sl, mp, st)) {
-                        sl.setBlock(mp, Blocks.AIR.defaultBlockState(), 3);
-                    }
-                }
-
-                // 2) Lap day ho trung / nuoc ben duoi (baseY - 4 -> baseY - 1)
-                for (int y = baseY - 4; y < baseY; y++) {
-                    mp.set(wx, y, wz);
-                    BlockState st = sl.getBlockState(mp);
-                    if ((!st.blocksMotion() || !st.getFluidState().isEmpty()) && !VolcanicTerrainDestroyer.isProtectedBlock(sl, mp, st)) {
-                        sl.setBlock(mp, Blocks.COBBLED_DEEPSLATE.defaultBlockState(), 3);
-                    }
-                }
-
-                // 3) Bien 100% mat san thanh nen da dut gay rung dong
-                mp.set(wx, baseY, wz);
-                BlockState floorSt = sl.getBlockState(mp);
-                if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, mp, floorSt)) {
-                    sl.setBlock(mp, pickArenaTectonicBlock(wx, wz, norm, rand), 3);
-                }
-            }
-        }
-    }
-
-
-    /**
-     * BIEN DANG DIA TANG THAT CHO ULTIMATE [R] SHIMA YURASHI — TILTING THE WORLD (Chuan Marineford!):
-     *  - Khong san bang phang! Chia doi vung ban kinh ~24 block doc theo truc nhin cua Caster:
-     *     + NUA BEN TRAI: DAY TROI CAO LEN 3-6 BLOCK thanh cac bac vach da vo go ghe + ban manh da!
-     *     + NUA BEN PHAI: DANH SUP SAU XUONG 3-5 BLOCK thanh khe vuc dut gay lom chom!
-     *  - Don sach 100% co/hoa, bao ve tuyet doi Bedrock/Portal va ruong/TileEntity theo Config.
-     */
-    public static void tiltTectonicWorld(ServerLevel sl, Vec3 center, Vec3 lookHoriz, double radius) {
-        VolcanicTerrainDestroyer.clearFoliageInRadius(sl, center, radius + 3.0);
-        if (!MaguConfig.isMapDestructionEnabled()) return;
-
-        double mult = Mth.clamp(MaguConfig.getEffectiveDestructionMultiplier(), 0.45, 1.45);
-        radius = Mth.clamp(radius * mult, 10.0, 26.0);
-
-        Vec3 fwd = new Vec3(lookHoriz.x, 0, lookHoriz.z);
+    public static void sweepTsunamiPath(ServerLevel sl, Vec3 center, Vec3 moveDir, double width) {
+        Vec3 fwd = new Vec3(moveDir.x, 0, moveDir.z);
         if (fwd.lengthSqr() < 1e-5) fwd = new Vec3(0, 0, 1);
         fwd = fwd.normalize();
-        // right = fwd x up -> sideDot < 0 la BEN TRAI (nang cao), sideDot > 0 la BEN PHAI (sup sau)!
-        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
 
-        RandomSource rand = sl.random;
-        int rInt = Mth.ceil(radius + 1.0);
-        int cx = Mth.floor(center.x);
-        int cy = Mth.floor(center.y);
-        int cz = Mth.floor(center.z);
-
-        for (int dx = -rInt; dx <= rInt; dx++) {
-            for (int dz = -rInt; dz <= rInt; dz++) {
-                double dist = Math.sqrt(dx * dx + dz * dz);
-                double norm = dist / radius;
-                if (norm > 1.02) continue;
-
-                // Khoang cach co dau theo truc phai: am = Ben Trai (nang), duong = Ben Phai (sup)
-                double sideCoord = dx * right.x + dz * right.z;
-                double falloff = Math.max(0.0, 1.0 - norm * norm);
-                double jagged = (hashNoise(cx + dx, cz + dz) - 0.5) * 1.6;
-
-                BlockPos topSolid = findSolidSurfaceNear(sl, cx + dx, cy, cz + dz);
-                if (topSolid == null) continue;
-
-                // Don co/hoa/la tren dinh
-                for (int up = 1; up <= 5; up++) {
-                    BlockPos ab = topSolid.above(up);
-                    BlockState ast = sl.getBlockState(ab);
-                    if (VolcanicTerrainDestroyer.isSoftFoliage(ast) || ast.is(BlockTags.LEAVES)) {
-                        sl.setBlock(ab, Blocks.AIR.defaultBlockState(), 3);
-                    }
-                }
-
-                // Khong thay doi truc 1.2 block ngay giua chan Caster de khong ket chan
-                if (Math.abs(sideCoord) < 1.35) {
-                    if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, topSolid, sl.getBlockState(topSolid))) {
-                        sl.setBlock(topSolid, Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState(), 3);
-                    }
-                    continue;
-                }
-
-                if (sideCoord < 0) {
-                    // --- NUA BEN TRAI: DAY TROI CAO LEN 3..6 BLOCK thanh bac vach da vo go ghe! ---
-                    double leftFrac = Math.min(1.0, Math.abs(sideCoord) / (radius * 0.65));
-                    int raise = Math.max(1, (int) Math.round((2.6 + leftFrac * 3.4) * falloff + jagged));
-                    raise = Math.min(6, raise);
-                    for (int h = 1; h <= raise; h++) {
-                        BlockPos upPos = topSolid.above(h);
-                        BlockState cur = sl.getBlockState(upPos);
-                        if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, upPos, cur)) {
-                            BlockState st = (h == raise)
-                                    ? pickArenaTectonicBlock(upPos.getX(), upPos.getZ(), norm, rand)
-                                    : (rand.nextBoolean() ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.BASALT.defaultBlockState());
-                            sl.setBlock(upPos, st, 3);
-                        }
-                    }
-                } else {
-                    // --- NUA BEN PHAI: DANH SUP SAU XUONG 3..5 BLOCK thanh khe vuc dut gay! ---
-                    double rightFrac = Math.min(1.0, sideCoord / (radius * 0.65));
-                    int drop = Math.max(1, (int) Math.round((2.4 + rightFrac * 2.8) * falloff + jagged));
-                    drop = Math.min(5, drop);
-                    BlockPos floorPos = topSolid;
-                    for (int d = 0; d < drop; d++) {
-                        BlockPos dp = topSolid.below(d);
-                        BlockState st = sl.getBlockState(dp);
-                        if (VolcanicTerrainDestroyer.isProtectedBlock(sl, dp, st)) break;
-                        sl.setBlock(dp, Blocks.AIR.defaultBlockState(), 3);
-                        floorPos = dp.below();
-                    }
-                    BlockState fs = sl.getBlockState(floorPos);
-                    if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, floorPos, fs) && fs.getFluidState().isEmpty()) {
-                        sl.setBlock(floorPos, pickSeismicRemnantBlock(floorPos.getX(), floorPos.getZ(), norm, rand), 3);
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Quet sach co, hoa, la cay, hang rao va bao mon lop dat mong cho [V] Dual Tsunami
-     * (tuyet doi KHONG dat block nuoc nguon vinh vien gay ngap map!).
-     */
-    public static void sweepTsunamiPath(ServerLevel sl, Vec3 center, double halfWidth) {
-        VolcanicTerrainDestroyer.clearFoliageInRadius(sl, center, halfWidth + 1.5);
-        if (!MaguConfig.isMapDestructionEnabled()) return;
-
-        int r = Mth.ceil(halfWidth);
-        int cx = Mth.floor(center.x);
-        int cy = Mth.floor(center.y);
-        int cz = Mth.floor(center.z);
+        double halfW = width * 0.52;
+        int centerY = Mth.floor(center.y);
+        boolean allowDestroy = MaguConfig.isMapDestructionEnabled();
         BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
 
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dz = -r; dz <= r; dz++) {
-                if (dx * dx + dz * dz > halfWidth * halfWidth) continue;
-                for (int dy = 0; dy <= 8; dy++) {
-                    mp.set(cx + dx, cy + dy, cz + dz);
+        for (double s = -halfW; s <= halfW; s += 1.0) {
+            for (double f = -1.5; f <= 2.0; f += 1.0) {
+                int wx = Mth.floor(center.x + side.x * s + fwd.x * f);
+                int wz = Mth.floor(center.z + side.z * s + fwd.z * f);
+
+                BlockPos ground = findSolidSurfaceNear(sl, wx, centerY, wz);
+                int gy = (ground != null) ? ground.getY() : (centerY - 1);
+
+                // Don sach co, hoa, la, hang rao, than cay go phia tren mat dat (len +12 block)
+                for (int y = gy + 1; y <= gy + 12; y++) {
+                    mp.set(wx, y, wz);
                     BlockState st = sl.getBlockState(mp);
                     if (st.isAir() || VolcanicTerrainDestroyer.isProtectedBlock(sl, mp, st)) continue;
                     if (VolcanicTerrainDestroyer.isSoftFoliage(st)
                             || st.is(BlockTags.LEAVES)
-                            || st.is(BlockTags.FENCES)
-                            || st.is(BlockTags.WALLS)) {
-                        sl.setBlock(mp, Blocks.AIR.defaultBlockState(), 3);
+                            || (allowDestroy && (st.is(BlockTags.LOGS) || st.is(BlockTags.FENCES) || st.is(BlockTags.WALLS)))) {
+                        sl.setBlock(mp, Blocks.AIR.defaultBlockState(), 2);
                     }
                 }
-                // Bao mon nhe 1 lop co/cat thanh gravel/coarse_dirt uot
-                BlockPos ground = findSolidSurfaceNear(sl, cx + dx, cy, cz + dz);
-                if (ground != null && sl.random.nextFloat() < 0.25F) {
+
+                // Khi bat pha map: bao phang cac u dat/co/cat nho cao hon muc song (1..2 block) & lam uot mat dat
+                if (allowDestroy && ground != null) {
                     BlockState gs = sl.getBlockState(ground);
-                    if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, ground, gs)
-                            && (gs.is(Blocks.GRASS_BLOCK) || gs.is(Blocks.DIRT) || gs.is(Blocks.SAND))) {
-                        sl.setBlock(ground, sl.random.nextBoolean() ? Blocks.GRAVEL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState(), 3);
+                    boolean isSoftGround = gs.is(Blocks.GRASS_BLOCK) || gs.is(Blocks.DIRT) || gs.is(Blocks.SAND)
+                            || gs.is(Blocks.PODZOL) || gs.is(Blocks.MYCELIUM);
+                    if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, ground, gs) && isSoftGround) {
+                        if (gy > centerY && gy <= centerY + 2) {
+                            // Bao phang u dat go ghe can duong song!
+                            sl.setBlock(ground, Blocks.AIR.defaultBlockState(), 2);
+                            BlockPos under = ground.below();
+                            if (!VolcanicTerrainDestroyer.isProtectedBlock(sl, under, sl.getBlockState(under))) {
+                                sl.setBlock(under, Blocks.GRAVEL.defaultBlockState(), 2);
+                            }
+                        } else if (sl.random.nextFloat() < 0.35F) {
+                            sl.setBlock(ground, sl.random.nextBoolean() ? Blocks.GRAVEL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState(), 2);
+                        }
                     }
                 }
             }
         }
     }
 
-    private static BlockState pickSeismicRemnantBlock(int x, int z, double normDist, RandomSource rand) {
+    private static BlockState pickMeteorCraterBlock(int x, int z, double norm, boolean surfaceLayer, RandomSource rand) {
+        double vein = Math.sin(x * 0.35 + z * 0.29) * Math.cos(x * 0.25 - z * 0.37);
         float r = rand.nextFloat();
-        if (r < 0.24F) return Blocks.COBBLED_DEEPSLATE.defaultBlockState();
-        if (r < 0.44F) return Blocks.COBBLESTONE.defaultBlockState();
-        if (r < 0.60F) return Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState();
-        if (r < 0.74F) return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
-        if (r < 0.87F) return Blocks.GRAVEL.defaultBlockState();
-        return normDist > 0.7 ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.BASALT.defaultBlockState();
+        // O day ho sau nhat (norm < 0.32): vai ven obsidian/deepslate chay nong tao cam giac thien thach!
+        if (surfaceLayer && norm < 0.30 && vein > 0.45 && r < 0.55F) {
+            return r < 0.22F ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState();
+        }
+        if (r < 0.32F) return Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+        if (r < 0.52F) return Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState();
+        if (r < 0.70F) return Blocks.BLACKSTONE.defaultBlockState();
+        if (r < 0.84F) return Blocks.BASALT.defaultBlockState();
+        if (r < 0.94F) return Blocks.COBBLESTONE.defaultBlockState();
+        return Blocks.GRAVEL.defaultBlockState();
     }
 
-    private static BlockState pickArenaTectonicBlock(int x, int z, double normDist, RandomSource rand) {
-        double vein = Math.sin(x * 0.32 + z * 0.25) * Math.cos(x * 0.22 - z * 0.36);
+    private static BlockState pickSeismicRemnantBlock(int x, int z, double normDist, RandomSource rand) {
         float r = rand.nextFloat();
-        if (vein > 0.42 && r < 0.75F) return Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState();
-        if (r < 0.32F) return Blocks.COBBLED_DEEPSLATE.defaultBlockState();
-        if (r < 0.56F) return Blocks.COBBLESTONE.defaultBlockState();
-        if (r < 0.74F) return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
-        if (r < 0.88F) return Blocks.BASALT.defaultBlockState();
-        return normDist > 0.8 ? Blocks.GRAVEL.defaultBlockState() : Blocks.DEEPSLATE.defaultBlockState();
+        if (r < 0.26F) return Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+        if (r < 0.46F) return Blocks.COBBLESTONE.defaultBlockState();
+        if (r < 0.62F) return Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState();
+        if (r < 0.76F) return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+        if (r < 0.88F) return Blocks.GRAVEL.defaultBlockState();
+        return normDist > 0.7 ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.BASALT.defaultBlockState();
     }
 
     private static BlockPos findSolidSurfaceNear(ServerLevel sl, int x, int approxY, int z) {
         BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
-        for (int y = approxY + 5; y >= approxY - 6; y--) {
+        for (int y = approxY + 6; y >= approxY - 8; y--) {
             mp.set(x, y, z);
             BlockState st = sl.getBlockState(mp);
-            if (st.blocksMotion() && !st.is(BlockTags.LEAVES)) {
+            if (st.blocksMotion() && !st.is(BlockTags.LEAVES) && !st.is(BlockTags.LOGS)) {
                 BlockState ab = sl.getBlockState(mp.above());
-                if (!ab.blocksMotion() || ab.is(BlockTags.LEAVES)) {
+                if (!ab.blocksMotion() || ab.is(BlockTags.LEAVES) || ab.is(BlockTags.LOGS)) {
                     return mp.immutable();
                 }
             }

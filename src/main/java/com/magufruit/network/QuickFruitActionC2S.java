@@ -82,7 +82,7 @@ public class QuickFruitActionC2S {
                             d.resetAllCooldowns();
                             GuraCapabilityEvents.syncToAll(player);
                         });
-                        player.displayClientMessage(Component.literal("[Gura] Da reset toan bo hoi chieu & hoi 3 tich tru [F]!").withStyle(ChatFormatting.AQUA), false);
+                        player.displayClientMessage(Component.literal("[Gura] Da reset toan bo hoi chieu!").withStyle(ChatFormatting.AQUA), false);
                     }
                     case ACT_CLEAR_ALL -> {
                         clearMagu(player);

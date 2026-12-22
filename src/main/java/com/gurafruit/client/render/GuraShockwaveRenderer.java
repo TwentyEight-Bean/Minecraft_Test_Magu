@@ -21,7 +21,7 @@ public class GuraShockwaveRenderer extends EntityRenderer<GuraShockwaveEntity> {
         if (vel.lengthSqr() > 1e-5) {
             MaguProceduralMeshes.orientPoseAlong(ps, vel.normalize());
         }
-        GuraProceduralMeshes.renderFlatShockwaveWall(ps, buffers, e.getWallWidth(), e.tickCount + pt);
+        GuraProceduralMeshes.renderFanShockwaveArc(ps, buffers, e.getCurrentFanWidth(pt), e.getProgress(pt), e.tickCount + pt);
         ps.popPose();
     }
 

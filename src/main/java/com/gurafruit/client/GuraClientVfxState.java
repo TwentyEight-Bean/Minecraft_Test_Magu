@@ -22,15 +22,17 @@ public final class GuraClientVfxState {
     public static class GuraBurst {
         public final int type;
         public final Vec3 pos;
+        public final Vec3 targetPos;
         public final float scale;
         public final int maxAge;
         public final float yaw;
         public int age = 0;
         public final long seed;
 
-        public GuraBurst(int type, Vec3 pos, float scale, int maxAge, float yaw) {
+        public GuraBurst(int type, Vec3 pos, Vec3 targetPos, float scale, int maxAge, float yaw) {
             this.type = type;
             this.pos = pos;
+            this.targetPos = targetPos;
             this.scale = scale;
             this.maxAge = Math.max(1, maxAge);
             this.yaw = yaw;
@@ -45,36 +47,36 @@ public final class GuraClientVfxState {
         return Mth.sin(p * (float) (Math.PI * 2.0)) * worldTiltMaxDeg * (0.45F + 0.55F * env);
     }
 
-    public static void handleEffect(int type, double x, double y, double z, float intensity, int durationTicks, float yaw) {
+    public static void handleEffect(GuraEffectS2C m) {
         Minecraft mc = Minecraft.getInstance();
+        int type = m.effectType;
 
-        // Ap dung luc day truc tiep cho LocalPlayer ([F] Tectonic Vault, Dive & [R] Sky Leap) -> 0ms lag, khong bi ma sat triet tieu!
         if (type == GuraEffectS2C.FX_PLAYER_IMPULSE) {
             if (mc.player != null) {
                 mc.player.setOnGround(false);
-                mc.player.setDeltaMovement(x, y, z);
+                mc.player.setDeltaMovement(m.x, m.y, m.z);
                 mc.player.hasImpulse = true;
             }
             return;
         }
 
-        Vec3 pos = new Vec3(x, y, z);
+        Vec3 pos = new Vec3(m.x, m.y, m.z);
+        Vec3 target = new Vec3(m.tx, m.ty, m.tz);
         double dist = mc.player != null ? mc.player.position().distanceTo(pos) : 0.0;
         float falloff = (float) Math.max(0.0, 1.0 - dist / 90.0);
 
         switch (type) {
-            case GuraEffectS2C.FX_CAMERA_SHAKE -> MaguClientVfxState.triggerShake(intensity * falloff, durationTicks);
+            case GuraEffectS2C.FX_CAMERA_SHAKE -> MaguClientVfxState.triggerShake(m.intensity * falloff, m.durationTicks);
+            case GuraEffectS2C.FX_EXTREME_SHAKE -> MaguClientVfxState.triggerShake(m.intensity, m.durationTicks);
             case GuraEffectS2C.FX_CONQUEROR_HAKI -> {
                 MaguClientVfxState.triggerShake(3.1F * falloff, 24);
-                if (dist < 64.0) {
-                    MaguClientVfxState.impactFrameTicks = 3;
-                }
-                ACTIVE_BURSTS.add(new GuraBurst(type, pos, intensity, durationTicks, yaw));
+                if (dist < 64.0) MaguClientVfxState.impactFrameTicks = 3;
+                ACTIVE_BURSTS.add(new GuraBurst(type, pos, target, m.intensity, m.durationTicks, m.yaw));
             }
             case GuraEffectS2C.FX_WORLD_TILT -> {
                 if (dist < 48.0) {
-                    worldTiltMaxDeg = intensity;
-                    worldTiltTicks = Math.max(1, durationTicks);
+                    worldTiltMaxDeg = m.intensity;
+                    worldTiltTicks = Math.max(1, m.durationTicks);
                     worldTiltTotal = worldTiltTicks;
                 }
             }
@@ -83,9 +85,18 @@ public final class GuraClientVfxState {
                  GuraEffectS2C.FX_SKY_VORONOI_WEB,
                  GuraEffectS2C.FX_BLADE_ARC,
                  GuraEffectS2C.FX_WATER_COLLISION,
-                 GuraEffectS2C.FX_SKY_RAIN_SHARDS -> ACTIVE_BURSTS.add(new GuraBurst(type, pos, intensity, durationTicks, yaw));
+                 GuraEffectS2C.FX_SKY_RAIN_SHARDS,
+                 GuraEffectS2C.FX_AIR_STEP_CRACK,
+                 GuraEffectS2C.FX_RESONANCE_LINK,
+                 GuraEffectS2C.FX_METEOR_TARGET -> ACTIVE_BURSTS.add(new GuraBurst(type, pos, target, m.intensity, m.durationTicks, m.yaw));
             default -> {}
         }
+    }
+
+    public static void clearAll() {
+        worldTiltMaxDeg = 0.0F;
+        worldTiltTicks = 0;
+        ACTIVE_BURSTS.clear();
     }
 
     public static void tick() {

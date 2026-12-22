@@ -127,6 +127,12 @@ public class MaguPuddleEntity extends Entity {
     }
 
     @Override
+    public AABB getBoundingBoxForCulling() {
+        double r = Math.max(3.0, getRadius() + 2.0);
+        return new AABB(getX() - r, getY() - 3.0, getZ() - r, getX() + r, getY() + 3.0, getZ() + r);
+    }
+
+    @Override
     public boolean shouldRenderAtSqrDistance(double distSqr) {
         return distSqr < 16384.0;
     }

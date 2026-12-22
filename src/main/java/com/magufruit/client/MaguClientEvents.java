@@ -11,7 +11,6 @@ import com.magufruit.MaguFruitMod;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.client.render.MaguProceduralMeshes;
-import com.magufruit.config.MaguConfig;
 import com.magufruit.network.MaguDamageNumberS2C;
 import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.MaguInputC2S;
@@ -29,6 +28,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -41,8 +41,22 @@ import net.minecraftforge.fml.common.Mod;
 public final class MaguClientEvents {
     private static boolean prevMaguZ = false;
     private static boolean prevMaguC = false;
+    private static boolean prevGuraZ = false;
 
     private MaguClientEvents() {}
+
+
+    /**
+     * Don sach trang thai VFX, rung camera, bau troi, combo dame & phim giu khi thoat world / doi server.
+     */
+    @SubscribeEvent
+    public static void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        MaguClientVfxState.clearAll();
+        GuraClientVfxState.clearAll();
+        prevMaguZ = false;
+        prevMaguC = false;
+        prevGuraZ = false;
+    }
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -86,16 +100,23 @@ public final class MaguClientEvents {
         } else if (hasGura) {
             prevMaguZ = false;
             prevMaguC = false;
-            while (MaguClientRegistry.KEY_Z.consumeClick()) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_Z_PRESS));
+            boolean gzDown = MaguClientRegistry.KEY_Z.isDown();
+            if (gzDown && !prevGuraZ) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_Z_PRESS));
+            else if (!gzDown && prevGuraZ) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_Z_RELEASE));
+            prevGuraZ = gzDown;
             while (MaguClientRegistry.KEY_X.consumeClick()) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_X_PRESS));
             while (MaguClientRegistry.KEY_C.consumeClick()) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_C_PRESS));
             while (MaguClientRegistry.KEY_G.consumeClick()) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_G_PRESS));
             while (MaguClientRegistry.KEY_V.consumeClick()) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_V_PRESS));
             while (MaguClientRegistry.KEY_R.consumeClick()) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_R_PRESS));
-            while (MaguClientRegistry.KEY_F.consumeClick()) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_F_PRESS));
+
+            while (MaguClientRegistry.KEY_F.consumeClick()) {
+                MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_F_PRESS));
+            }
         } else {
             prevMaguZ = false;
             prevMaguC = false;
+            prevGuraZ = false;
         }
     }
 
@@ -113,11 +134,20 @@ public final class MaguClientEvents {
             return;
         }
 
-        boolean hasGura = mc.player.getCapability(GuraDataProvider.GURA_DATA).map(IGuraData::hasFruit).orElse(false);
-        if (hasGura && (mc.player.getMainHandItem().isEmpty() || mc.player.getMainHandItem().is(GuraItems.MURAKUMOGIRI.get()))) {
-            MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_M1));
-            event.setCanceled(true);
-            event.setSwingHand(true);
+        var guraOpt = mc.player.getCapability(GuraDataProvider.GURA_DATA).resolve();
+        if (guraOpt.isPresent() && guraOpt.get().hasFruit()) {
+            IGuraData gd = guraOpt.get();
+            if (gd.getFState() == IGuraData.F_HOVER_AIM) {
+                MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_M1));
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                return;
+            }
+            if (mc.player.getMainHandItem().isEmpty() || mc.player.getMainHandItem().is(GuraItems.MURAKUMOGIRI.get())) {
+                MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_M1));
+                event.setCanceled(true);
+                event.setSwingHand(true);
+            }
         }
     }
 
@@ -151,7 +181,7 @@ public final class MaguClientEvents {
 
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        float cfgScale = MaguConfig.getCameraShakeScale();
+        float cfgScale = MaguClientVfxState.clientCameraShakeScale;
         if (cfgScale <= 0.01F) return;
 
         if (MaguClientVfxState.shakeTicks > 0 && MaguClientVfxState.shakeIntensity > 0.01F) {
@@ -188,8 +218,8 @@ public final class MaguClientEvents {
             if (g.getShimaPhase() == 1) event.setFOV(event.getFOV() + 12.0);
             else if (g.getShimaPhase() == 2) event.setFOV(event.getFOV() - 8.0);
             else if (g.getShimaPhase() == 3) event.setFOV(event.getFOV() + 16.0);
-            else if (g.getVaultDashTicks() > 0) event.setFOV(event.getFOV() + 13.0);
-            else if (g.isDiving()) event.setFOV(event.getFOV() + 17.0);
+            else if (g.getFState() == IGuraData.F_HOVER_AIM) event.setFOV(event.getFOV() + 6.0);
+            else if (g.getFState() == IGuraData.F_SLAM_DIVE) event.setFOV(event.getFOV() + 17.0);
         });
     }
 
@@ -288,11 +318,16 @@ public final class MaguClientEvents {
                     ps.popPose();
                 }
 
-                // [Z] Kaishin Pha 1: Bong Chan Dong Chan Khong nen quanh nam dam tay phai (khong che ngon tay)
-                if (g.getKaishinTicks() > 0) {
-                    Vec3 handPos = pPos.add(0, p.getEyeHeight() - 0.25, 0).add(finalRight.scale(0.68)).subtract(look.scale(0.20));
+                // [Z] Kaishin Tap / Hold: Bong Chan Dong Chan Khong phinh to theo thoi gian gong!
+                if (g.isChargingZ() || g.getKaishinTicks() > 0) {
+                    float cRatio = g.isChargingZ()
+                            ? Mth.clamp((g.getZChargeTicks() + pt) / (float) com.gurafruit.skill.GuraSkillManager.Z_MAX_CHARGE, 0.15F, 1.0F)
+                            : 0.75F;
+                    Vec3 handPos = g.isChargingZ()
+                            ? pPos.add(0, p.getEyeHeight() - 0.22, 0).add(finalRight.scale(0.68)).subtract(look.scale(0.18))
+                            : pPos.add(0, p.getEyeHeight() - 0.18, 0).add(finalRight.scale(0.45)).add(look.scale(0.92));
                     ps.pushPose(); ps.translate(handPos.x, handPos.y, handPos.z);
-                    GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.65F, time * 1.4F, 0.96F);
+                    GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.48F + cRatio * 0.48F, time * 1.5F, 0.96F);
                     ps.popPose();
                 }
 
@@ -308,22 +343,46 @@ public final class MaguClientEvents {
                     MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, weaponPos.add(0, 0.95, 0), time * 1.4F);
                 }
 
-                // [R] Shima Yurashi Pha 2 & 3 (tren khong trung): 2 Bong Chan Dong tren 2 ban tay tum keo bau troi + Haki den-do!
-                if (g.getShimaPhase() == 2 || g.getShimaPhase() == 3) {
+                // [V] Twin Tsunamis Pha 1 (ticks 1..18): 2 Bong Chan Dong tren CA 2 NAM DAM luc bat cheo & dap bung 2 ben!
+                int tsT = g.getTsunamiTicks();
+                if (tsT > 0 && tsT <= 18) {
+                    float spread = tsT < 7 ? 0.35F : Mth.lerp(Math.min(1.0F, (tsT - 6) / 5.0F), 0.35F, 1.25F);
                     for (int s = -1; s <= 1; s += 2) {
-                        double dy = (g.getShimaPhase() == 3) ? (s < 0 ? 2.25 : 0.70) : 1.42;
-                        Vec3 grip = pPos.add(finalRight.scale(s * 1.32)).add(0, dy, 0);
-                        ps.pushPose(); ps.translate(grip.x, grip.y, grip.z);
-                        GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.82F, time * 1.6F, 0.98F);
+                        Vec3 fist = pPos.add(finalRight.scale(s * spread)).add(0, 1.32, 0).add(look.scale(tsT < 7 ? 0.55 : 0.20));
+                        ps.pushPose(); ps.translate(fist.x, fist.y, fist.z);
+                        GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.62F, time * 1.6F, 0.95F);
                         ps.popPose();
-                    }
-                    if (g.getShimaPhase() == 2) {
-                        MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, pPos.add(0, 1.35, 0), time * 1.5F);
                     }
                 }
 
-                // [F] Earthsplitter Dive: Mui Non Chan Dong Trang-Den boc toan than lao cam dau xuong dat!
-                if (g.isDiving()) {
+                // [R] Shima Yurashi Pha 2 (Gong o dinh +16b): 2 Bong Chan Dong + Set Haki den-do!
+                if (g.getShimaPhase() == 2) {
+                    for (int s = -1; s <= 1; s += 2) {
+                        Vec3 grip = pPos.add(finalRight.scale(s * 1.25)).add(0, 1.65, 0);
+                        ps.pushPose(); ps.translate(grip.x, grip.y, grip.z);
+                        GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.95F, time * 1.7F, 0.98F);
+                        ps.popPose();
+                    }
+                    MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, pPos.add(0, 1.4, 0), time * 1.6F);
+                }
+
+                // [F] Sovereign's Leap — Vong Tron Dinh Vi 30 Block cho LocalPlayer trong pha HOVER_AIM!
+                if (p == mc.player && g.getFState() == IGuraData.F_HOVER_AIM) {
+                    Vec3 aimPt = com.gurafruit.skill.GuraSkillManager.computeSovereignAimPoint(mc.level, p);
+                    boolean canEarlyLaunch = g.getFStateTicks() >= com.gurafruit.skill.GuraSkillManager.F_HOVER_MIN_LAUNCH;
+                    GuraProceduralMeshes.renderLandingIndicator(ps, buffers, aimPt, canEarlyLaunch, time);
+                }
+
+                // [F] STOMP_WINDUP: Luong song rung chan nhe o chan phai luc ran dam
+                if (g.getFState() == IGuraData.F_STOMP_WINDUP) {
+                    ps.pushPose();
+                    ps.translate(pPos.x + finalRight.x * 0.25, pPos.y + 0.55, pPos.z + finalRight.z * 0.25);
+                    GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.42F, time * 1.4F, 0.85F);
+                    ps.popPose();
+                }
+
+                // [R] Pha 3 (Meteor Slam) HOAC [F] SLAM_DIVE: Mui Non Ap Suat trang-xanh lao cam xuong dat!
+                if (g.getShimaPhase() == 3 || g.getFState() == IGuraData.F_SLAM_DIVE) {
                     GuraProceduralMeshes.renderDiveCone(ps, buffers, pPos, time);
                 }
             });
@@ -344,6 +403,8 @@ public final class MaguClientEvents {
                             0.0F, 0.16F, b.scale * (0.6F + prog * 0.4F), b.scale * (0.6F + prog * 0.4F),
                             22, 1.0F, 0.14F, 0.02F, fade * 0.85F); ps.popPose();
                 }
+                case MaguEffectS2C.FX_THERMAL_IGNITION ->
+                        MaguProceduralMeshes.renderThermalIgnitionBurst(ps, buffers, b.pos, b.scale, prog, b.age + pt);
                 case MaguEffectS2C.FX_MELEE_ARC -> {
                     ps.pushPose(); ps.translate(b.pos.x, b.pos.y, b.pos.z);
                     ps.mulPose(Axis.YP.rotationDegrees(-b.yaw));
@@ -370,17 +431,16 @@ public final class MaguClientEvents {
                         GuraProceduralMeshes.renderSkyVoronoiWeb(ps, buffers, b.pos, b.scale, prog, b.age + pt, curTilt);
                 case GuraEffectS2C.FX_SKY_RAIN_SHARDS ->
                         GuraProceduralMeshes.renderSkyRainShards(ps, buffers, b.pos, b.scale, prog, b.seed);
+                case GuraEffectS2C.FX_AIR_STEP_CRACK ->
+                        GuraProceduralMeshes.renderAirStepCrack(ps, buffers, b.pos, b.scale, prog, b.yaw);
+                case GuraEffectS2C.FX_RESONANCE_LINK ->
+                        GuraProceduralMeshes.renderResonanceLinkBeam(ps, buffers, b.pos, b.targetPos, prog, b.seed);
+                case GuraEffectS2C.FX_METEOR_TARGET ->
+                        GuraProceduralMeshes.renderMeteorTargetRing(ps, buffers, b.pos, b.scale, prog, b.age + pt);
                 case GuraEffectS2C.FX_CONQUEROR_HAKI ->
                         GuraProceduralMeshes.renderGuraConquerorHaki(ps, buffers, b.pos, b.scale, prog, b.seed);
-                case GuraEffectS2C.FX_BLADE_ARC -> {
-                    ps.pushPose(); ps.translate(b.pos.x, b.pos.y, b.pos.z);
-                    ps.mulPose(Axis.YP.rotationDegrees(-b.yaw));
-                    MaguProceduralMeshes.renderBox(ps, GuraProceduralMeshes.solidWhite(buffers),
-                            b.scale * 0.85F, 0.08F, 0.35F, 0.02F, 0.02F, 0.04F, 1.0F, LightTexture.FULL_BRIGHT);
-                    MaguProceduralMeshes.renderBox(ps, GuraProceduralMeshes.glow(buffers, GuraProceduralMeshes.TEX_QUAKE_WAVE),
-                            b.scale, 0.18F, 0.95F, 0.88F, 0.98F, 1.0F, fade * 0.92F, LightTexture.FULL_BRIGHT);
-                    ps.popPose();
-                }
+                case GuraEffectS2C.FX_BLADE_ARC ->
+                        GuraProceduralMeshes.renderBisentoCrescentArc(ps, buffers, b.pos, b.scale, prog, b.yaw);
                 case GuraEffectS2C.FX_WATER_COLLISION -> {
                     float h = 22.0F * Mth.sin(Math.min(1.0F, prog * 1.15F) * (float) (Math.PI * 0.65));
                     float rad = b.scale * (0.35F + prog * 0.55F);

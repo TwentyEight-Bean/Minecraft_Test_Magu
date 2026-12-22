@@ -24,6 +24,8 @@ public class MaguEffectS2C {
     public static final int FX_WARNING_RING = 4;
     public static final int FX_VOLCANIC_SKY = 5;
     public static final int FX_MELEE_ARC = 6;
+    public static final int FX_THERMAL_IGNITION = 7;
+    public static final int FX_SURGE_VELOCITY = 8;   // Dong bo bay phan luc [F] Magma Surge len khong trung!
 
     public final int effectType;
     public final double x, y, z;
