@@ -134,6 +134,11 @@ public final class YonkoCastBarOverlay {
                         GuraSkillManager.Z_HOLD_THRESHOLD / (float) GuraSkillManager.Z_MAX_CHARGE,
                         0xFF63E6FF, 0xFF38B6FF, 0xFFE8FCFF, 0xFFAEEBFF);
             }
+            if (g.getZCrackTicks() > 0) {
+                return new CastInfo("[Z] Kinh Nut -> Sap Vo!",
+                        g.getZCrackTicks() + pt, Math.max(1, g.getZCrackMaxTicks()), 0.0F,
+                        0xFFFFFFFF, 0xFF52D1FF, 0xFFFFFFFF, 0xFFE8FCFF);
+            }
             if (g.getShimaPhase() >= 1 && g.getShimaPhase() <= 3) {
                 String lbl = switch (g.getShimaPhase()) {
                     case 1 -> "[R] Skyward Leap";
@@ -146,20 +151,22 @@ public final class YonkoCastBarOverlay {
                         0xFFFF002B, 0xFF42C8FF, 0xFFFF3355, 0xFFE8FCFF);
             }
             if (g.getMeidoPhase() > 0) {
-                return new CastInfo("[G] Heaven Splitter",
-                        g.getMeidoTicks() + pt, GuraSkillManager.MEIDO_IMPACT,
-                        GuraSkillManager.MEIDO_WINDUP / (float) GuraSkillManager.MEIDO_IMPACT,
+                return new CastInfo(g.getMeidoPhase() == 1 ? "[G] Vung Dai Dao..." : "[G] Kinh Nut -> Haki!",
+                        g.getMeidoTicks() + pt, GuraSkillManager.MEIDO_SHATTER_TICK,
+                        GuraSkillManager.MEIDO_STRIKE_GLASS_TICK / (float) GuraSkillManager.MEIDO_SHATTER_TICK,
                         0xFFFF002B, 0xFFB8001F, 0xFFFF4D66, 0xFFFFCCD5);
             }
             if (g.getClampPhase() > 0) {
-                return new CastInfo(g.getClampPhase() == 1 ? "[C] Spatial Clamp..." : "[C] Merging Walls!",
-                        g.getClampTicks() + pt, GuraSkillManager.CLAMP_CLAP_END,
-                        GuraSkillManager.CLAMP_WINDUP / (float) GuraSkillManager.CLAMP_CLAP_END,
+                return new CastInfo(g.getClampPhase() == 1 ? "[C] Ep 5b -> Giat 3b" : "[C] Ep 3b -> Vo No!",
+                        g.getClampTicks() + pt, GuraSkillManager.CLAMP_STAGE3_TICK,
+                        GuraSkillManager.CLAMP_STAGE2_TICK / (float) GuraSkillManager.CLAMP_STAGE3_TICK,
                         0xFF7BE8FF, 0xFF2EA8DF, 0xFFE8FCFF, 0xFFC2F5FF);
             }
-            if (g.getTsunamiTicks() > 0) {
-                return new CastInfo("[V] Twin Tsunamis",
-                        g.getTsunamiTicks() + pt, 82.0F, 18.0F / 82.0F,
+            if (g.getTsunamiTicks() > 0 && g.getTsunamiTicks() <= GuraSkillManager.TSUNAMI_RELEASE_TICK) {
+                int tt = g.getTsunamiTicks();
+                return new CastInfo(tt < GuraSkillManager.TSUNAMI_PUNCH_TICK ? "[V] Gong Dam 2 Ben..." : "[V] Kinh Vo -> Song Than!",
+                        tt + pt, GuraSkillManager.TSUNAMI_RELEASE_TICK,
+                        GuraSkillManager.TSUNAMI_PUNCH_TICK / (float) GuraSkillManager.TSUNAMI_RELEASE_TICK,
                         0xFF26B9DE, 0xFF0A5C85, 0xFF8EF0FF, 0xFFB8F2FF);
             }
         }

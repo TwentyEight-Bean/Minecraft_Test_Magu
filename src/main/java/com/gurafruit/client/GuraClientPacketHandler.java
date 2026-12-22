@@ -28,6 +28,8 @@ public final class GuraClientPacketHandler {
             d.setChargingZ(m.chargingZ);
             d.setZChargeTicks(m.zChargeTicks);
             d.setKaishinTicks(m.kaishinTicks);
+            d.setZCrackTicks(m.zCrackTicks);
+            d.setZCrackMaxTicks(m.zCrackMaxTicks);
             d.setRuptureAnimMode(m.ruptureAnimMode);
             d.setRuptureAnimTicks(m.ruptureAnimTicks);
             d.setClampPhase(m.clampPhase);

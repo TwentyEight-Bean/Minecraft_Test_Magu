@@ -18,7 +18,7 @@ public class SpatialFractureRenderer extends EntityRenderer<SpatialFractureEntit
         float time = e.getAgeTicks() + pt;
         float prog = Mth.clamp(time / Math.max(1.0F, e.getMaxLife()), 0.0F, 1.0F);
         ps.pushPose();
-        GuraProceduralMeshes.renderVoronoiSpatialFracture(ps, buffers, e.getDir(), e.getSize(), e.getFractureSeed(), prog, time);
+        GuraProceduralMeshes.renderVoronoiSpatialFracture(ps, buffers, e.getDir(), e.getCurrentExpandedSize(pt), e.getFractureSeed(), prog, time);
         ps.popPose();
     }
 

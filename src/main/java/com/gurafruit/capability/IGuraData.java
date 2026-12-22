@@ -3,18 +3,17 @@ package com.gurafruit.capability;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * Capability Gura Gura no Mi (v4.0):
- *  - Neo Vet Nut Khong Gian (Active Fractures 0..5)
- *  - May trang thai 4 pha sach cho [F] Sovereign's Leap (KHONG DUNG setNoGravity!):
- *      F_IDLE (0) -> F_STOMP_WINDUP (1, 16t) -> F_RECAST_READY (2, 100t) -> F_HOVER_AIM (3, 56t) -> F_SLAM_DIVE (4, 35t)
- *  - Co the reset toan bo state ve IDLE sach se khi chet/thoat/doi chieu/uong sua.
+ * Capability Gura Gura no Mi (v4.1 — Fracture-First Causality & Instant-Leap Sovereign's Leap):
+ *  - [F] Sovereign's Leap 3 trang thai gon sach (KHONG setNoGravity, bam 1 lan la dam + nhay cao lien!):
+ *      F_IDLE (0) -> F_STOMP_WINDUP (1, 9t) -> F_HOVER_AIM (2, 56t) -> F_SLAM_DIVE (3, 35t)
+ *  - [Z] Kaishin: Dap kinh truoc -> kinh lan rong & vo (1.4s..1.7s) -> moi phong song hinh canh quat!
+ *  - [C] Spatial Clamp: 3 nac (5b -> 1.0s -> giat 3b to hon -> 0.5s -> va cham no vo outro!)
  */
 public interface IGuraData {
     int F_IDLE = 0;
     int F_STOMP_WINDUP = 1;
-    int F_RECAST_READY = 2;
-    int F_HOVER_AIM = 3;
-    int F_SLAM_DIVE = 4;
+    int F_HOVER_AIM = 2;
+    int F_SLAM_DIVE = 3;
 
     boolean hasFruit();
     void setHasFruit(boolean v);
@@ -22,7 +21,7 @@ public interface IGuraData {
     int getActiveFractureCount();
     void setActiveFractureCount(int count);
 
-    // [F] Sovereign's Leap — Clean 4-State Machine
+    // [F] Sovereign's Leap
     int getFState(); void setFState(int state);
     int getFStateTicks(); void setFStateTicks(int ticks);
     double getFTargetX(); double getFTargetY(); double getFTargetZ();
@@ -44,16 +43,23 @@ public interface IGuraData {
     int getM1ResetTicks(); void setM1ResetTicks(int t);
     int getM1AnimTicks(); void setM1AnimTicks(int t);
 
-    // [Z] Kaishin Fan Cone (Tap / Hold)
+    // [Z] Kaishin: Charge -> Dam kinh (Xung kich 1) -> Cho kinh lan rong & vo (1.4-1.7s) -> Phong song Canh Quat!
     boolean isChargingZ(); void setChargingZ(boolean v);
     int getZChargeTicks(); void setZChargeTicks(int t);
     int getKaishinTicks(); void setKaishinTicks(int t);
+    int getZCrackTicks(); void setZCrackTicks(int t);
+    int getZCrackMaxTicks(); void setZCrackMaxTicks(int t);
+    float getZCrackRatio(); void setZCrackRatio(float r);
+    boolean isZCrackOvercharged(); void setZCrackOvercharged(boolean b);
+    double getZCrackX(); double getZCrackY(); double getZCrackZ();
+    double getZCrackDirX(); double getZCrackDirY(); double getZCrackDirZ();
+    void setZCrackOrigin(double x, double y, double z, double dx, double dy, double dz);
 
     // [X] Resonance Rupture
     int getRuptureAnimMode(); void setRuptureAnimMode(int mode);
     int getRuptureAnimTicks(); void setRuptureAnimTicks(int t);
 
-    // [C] Spatial Clamp (Luu dung 2 entity ID de di chuyen khong spawn trung!)
+    // [C] Spatial Clamp (3 nac: 5b -> 3b -> 0b)
     int getClampPhase(); void setClampPhase(int p);
     int getClampTicks(); void setClampTicks(int t);
     int getClampLeftId(); void setClampLeftId(int id);
@@ -62,18 +68,21 @@ public interface IGuraData {
     double getClampRightX(); double getClampRightZ();
     void setClampCenter(double x, double y, double z, double rx, double rz);
 
-    // [G] Murakumogiri: Heaven-Splitting Clash
+    // [G] Heaven Splitter (1=gong, 2=kinh nut lan rong 0.85s -> vo kinh moi bung chieu!)
     int getMeidoPhase(); void setMeidoPhase(int p);
     int getMeidoTicks(); void setMeidoTicks(int t);
+    double getMeidoX(); double getMeidoY(); double getMeidoZ();
+    double getMeidoDirX(); double getMeidoDirZ();
+    void setMeidoOrigin(double x, double y, double z, double dx, double dz);
 
-    // [V] Seaquake: Twin Abyssal Tsunamis
+    // [V] Twin Tsunamis (1.0s gong -> 0.75s kinh 2 ben lan rong & vo -> Song Than tran -> Va cham no!)
     int getTsunamiTicks(); void setTsunamiTicks(int t);
     double getTsunamiX(); double getTsunamiY(); double getTsunamiZ();
     double getTsunamiRightX(); double getTsunamiRightZ();
     void setTsunamiOrigin(double x, double y, double z, double rx, double rz);
     boolean isTsunamiHakiEmpowered(); void setTsunamiHakiEmpowered(boolean v);
 
-    // [R] Shima Yurashi (Heavy Ultimate: 1=Crouch+Leap, 2=Apex Charge, 3=Meteor Slam, 4=Cataclysm)
+    // [R] Shima Yurashi
     int getShimaPhase(); void setShimaPhase(int p);
     int getShimaTicks(); void setShimaTicks(int t);
     double getShimaX(); double getShimaY(); double getShimaZ();
@@ -87,7 +96,7 @@ public interface IGuraData {
                 || getKaishinTicks() > 0
                 || getClampPhase() > 0
                 || getMeidoPhase() > 0
-                || (getTsunamiTicks() > 0 && getTsunamiTicks() <= 24)
+                || (getTsunamiTicks() > 0 && getTsunamiTicks() <= 36)
                 || getShimaPhase() > 0
                 || getFState() == F_STOMP_WINDUP
                 || getFState() == F_SLAM_DIVE;

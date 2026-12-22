@@ -41,6 +41,8 @@ import java.util.UUID;
 public class SpatialFractureEntity extends Entity {
     private static final EntityDataAccessor<Float> SIZE =
             SynchedEntityData.defineId(SpatialFractureEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> END_SIZE =
+            SynchedEntityData.defineId(SpatialFractureEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DIR_X =
             SynchedEntityData.defineId(SpatialFractureEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DIR_Y =
@@ -87,6 +89,7 @@ public class SpatialFractureEntity extends Entity {
         Vec3 n = normalDir.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : normalDir.normalize();
         e.setDir((float) n.x, (float) n.y, (float) n.z);
         e.setSize(size);
+        e.setEndSize(size * 1.42F);
         e.setMaxLife(maxLife);
         e.setSyncAge(0);
         e.setAnchor(isAnchor);
@@ -107,6 +110,7 @@ public class SpatialFractureEntity extends Entity {
     @Override
     protected void defineSynchedData() {
         this.entityData.define(SIZE, 9.0F);
+        this.entityData.define(END_SIZE, 12.8F);
         this.entityData.define(DIR_X, 0.0F);
         this.entityData.define(DIR_Y, 0.0F);
         this.entityData.define(DIR_Z, 1.0F);
@@ -122,6 +126,12 @@ public class SpatialFractureEntity extends Entity {
 
     public float getSize() { return this.entityData.get(SIZE); }
     public void setSize(float s) { this.entityData.set(SIZE, s); }
+    public float getEndSize() { return this.entityData.get(END_SIZE); }
+    public void setEndSize(float s) { this.entityData.set(END_SIZE, s); }
+    public float getCurrentExpandedSize(float partialTick) {
+        float p = Math.min(1.0F, (getAgeTicks() + partialTick) / Math.max(1.0F, getMaxLife()));
+        return getSize() + (getEndSize() - getSize()) * (p * (2.0F - p));
+    }
     public Vec3 getDir() { return new Vec3(entityData.get(DIR_X), entityData.get(DIR_Y), entityData.get(DIR_Z)); }
     public void setDir(float x, float y, float z) { entityData.set(DIR_X, x); entityData.set(DIR_Y, y); entityData.set(DIR_Z, z); }
     public Vec3 getSyncedVelocity() { return new Vec3(entityData.get(VEL_X), entityData.get(VEL_Y), entityData.get(VEL_Z)); }

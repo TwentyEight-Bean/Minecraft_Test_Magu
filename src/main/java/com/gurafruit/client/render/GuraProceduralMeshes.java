@@ -63,25 +63,22 @@ public final class GuraProceduralMeshes {
     // 1. 4-PASS 3D EXTRUDED VORONOI SPATIAL FRACTURE MESH (CO DO NOI KHOI THUC SU!)
     // -------------------------------------------------------------------------
     /**
-     * 4-PASS 3D VORONOI SPATIAL FRACTURE (v4.0 — PROGRESSIVE SPIDER-WEB PROPAGATION):
-     *  - Khong con dung im cho vo! Vet nut lan rong tu tu qua 3 giai doan nhu kinh/bang dang nut toat:
-     *     + 0%..22%  : Vong loi 0 & cac tia chinh rach bung ra tu tam.
-     *     + 18%..58% : Vong 1 & cac duong mang nhen giua lan dan ra ngoai, mang pha le 3D nghieng bat dau lo dien.
-     *     + 48%..88% : Vong 2 ngoai cung + cac nhanh ran phu bo lan ra ria (kich thuoc gian them +22%) va rung cang truoc khi vo tan!
+     * 4-PASS 3D VORONOI SPATIAL FRACTURE (v4.1):
+     *  - Giu nguyen tron ven ve dep cua tam kinh vo khong gian NGAY TU TICK 0 (khong an bot vong nao!),
+     *    sau do kich thuoc lan rong & nut bu ra them + moc them 8 nhanh nut ria ngoai (outer fracture spurs)
+     *    va rung cang dan cho den dung luc vo tung!
      */
     public static void renderVoronoiSpatialFracture(PoseStack ps, MultiBufferSource buffers,
                                                     Vec3 normalDir, float size, int seed,
                                                     float progress, float timeTicks) {
-        // Kich thuoc lon dan tu tu tu 0.72x -> 1.12x theo su lan rong cua vet nut!
-        float growScale = (progress < 0.08F)
-                ? Mth.lerp(progress / 0.08F, 0.25F, 0.78F)
-                : Mth.lerp(Mth.clamp((progress - 0.08F) / 0.80F, 0.0F, 1.0F), 0.78F, 1.12F);
-        float fade = progress > 0.90F ? Mth.clamp((1.0F - progress) / 0.10F, 0.0F, 1.0F) : 1.0F;
-        float half = size * 0.5F * growScale;
+        // Xuat hien nhanh & dut khoat (0..2t), giu nguyen mang kinh day du trong khi size da tu dong lan rong tu startSize -> endSize!
+        float pop = progress < 0.05F ? Mth.lerp(progress / 0.05F, 0.72F, 1.0F) : 1.0F;
+        float fade = progress > 0.92F ? Mth.clamp((1.0F - progress) / 0.08F, 0.0F, 1.0F) : 1.0F;
+        float half = size * 0.5F * pop;
 
-        // Do rung tang dan khi ap suat tich tu sap vo (progress > 0.65)
-        float tensionAmp = 0.015F + (progress > 0.60F ? ((progress - 0.60F) / 0.40F) * 0.055F : 0.0F);
-        float tremor = Mth.sin(timeTicks * (3.2F + progress * 4.0F) + seed) * tensionAmp;
+        // Do rung cang dan khi kinh sap chiu het noi!
+        float tension = 0.015F + (progress > 0.55F ? ((progress - 0.55F) / 0.45F) * 0.06F : 0.0F);
+        float tremor = Mth.sin(timeTicks * (3.2F + progress * 4.5F) + seed) * tension;
 
         int spokes = 8;
         int rings = 3;
@@ -90,15 +87,13 @@ public final class GuraProceduralMeshes {
         Random rand = new Random(seed * 31337L + 17L);
 
         float[] baseAngles = new float[spokes];
-        float[] spokeDelay = new float[spokes]; // Moi nhanh lan lech nhip nhe tao cam giac kinh nut tu nhien!
         for (int s = 0; s < spokes; s++) {
             baseAngles[s] = (float) (2.0 * Math.PI * s / spokes) + (rand.nextFloat() - 0.5F) * 0.34F;
-            spokeDelay[s] = rand.nextFloat() * 0.12F;
         }
         float[] ringFracs = {0.0F, 0.32F, 0.66F, 1.0F};
         for (int r = 1; r <= rings; r++) {
             for (int s = 0; s < spokes; s++) {
-                float rf = ringFracs[r] * (0.80F + rand.nextFloat() * 0.36F);
+                float rf = ringFracs[r] * (0.82F + rand.nextFloat() * 0.34F);
                 float ang = baseAngles[s] + (rand.nextFloat() - 0.5F) * 0.22F;
                 vx[r][s] = Mth.cos(ang) * half * rf;
                 vy[r][s] = Mth.sin(ang) * half * rf;
@@ -113,23 +108,11 @@ public final class GuraProceduralMeshes {
         VertexConsumer prismGlow = glow(buffers, MaguProceduralMeshes.WHITE_TEX);
         VertexConsumer facetTrans = trans(buffers, TEX_QUAKE_CRACK);
 
-        // Pre-calc ring propagation ratios (0 -> 1)
-        float[] ringStart = {0.00F, 0.16F, 0.44F};
-        float[] ringSpan  = {0.20F, 0.34F, 0.38F};
-
-        // === PASS 3: 24 LANG KINH PHA LE VORONOI 3D CO BE DAY (Hien dan theo tung vong lan!) ===
-        float prismDepth = Mth.clamp(size * 0.026F, 0.12F, 0.36F);
+        // === PASS 3: DU 24 LANG KINH PHA LE VORONOI 3D CO BE DAY NGAY TU DAU ===
+        float prismDepth = Mth.clamp(size * 0.025F, 0.12F, 0.36F);
+        float preShatterGleam = progress > 0.75F ? 1.0F + ((progress - 0.75F) / 0.25F) * 0.70F : 1.0F;
         for (int r = 0; r < rings; r++) {
             for (int s = 0; s < spokes; s++) {
-                float cellProg = Mth.clamp((progress - ringStart[r] - spokeDelay[s]) / ringSpan[r], 0.0F, 1.0F);
-                float tiltPitch = ((rand.nextFloat() - 0.5F) * 2.0F) * 14.0F + Mth.sin(timeTicks * 0.9F + s * 1.7F + r) * (1.8F + progress * 2.5F);
-                float tiltYaw = ((rand.nextFloat() - 0.5F) * 2.0F) * 14.0F + Mth.cos(timeTicks * 0.8F + r * 2.3F) * (1.6F + progress * 2.2F);
-                float zOffset = (rand.nextFloat() - 0.5F) * 0.18F;
-                float rawAlpha = 0.15F + rand.nextFloat() * 0.14F;
-                float depth = prismDepth * (0.75F + rand.nextFloat() * 0.55F);
-
-                if (cellProg <= 0.02F) continue;
-
                 int sNext = (s + 1) % spokes;
                 float x0 = vx[r][s],     y0 = vy[r][s];
                 float x1 = vx[r][sNext], y1 = vy[r][sNext];
@@ -138,40 +121,39 @@ public final class GuraProceduralMeshes {
                 float cx = (x0 + x1 + x2 + x3) * 0.25F;
                 float cy = (y0 + y1 + y2 + y3) * 0.25F;
 
-                float facetAlpha = rawAlpha * cellProg * fade;
+                float tiltPitch = ((rand.nextFloat() - 0.5F) * 2.0F) * 14.0F + Mth.sin(timeTicks * 0.9F + s * 1.7F + r) * (1.8F + progress * 2.5F);
+                float tiltYaw = ((rand.nextFloat() - 0.5F) * 2.0F) * 14.0F + Mth.cos(timeTicks * 0.8F + r * 2.3F) * (1.6F + progress * 2.2F);
+                float zOffset = (rand.nextFloat() - 0.5F) * 0.18F;
+                float facetAlpha = (0.16F + rand.nextFloat() * 0.13F) * fade;
                 float glint = 0.78F + 0.22F * Math.abs(Mth.sin(tiltPitch * 0.25F + timeTicks * 0.08F));
-                float preShatterBoost = progress > 0.78F ? 1.0F + ((progress - 0.78F) / 0.22F) * 0.65F : 1.0F;
+                float depth = prismDepth * (0.75F + rand.nextFloat() * 0.55F);
 
                 ps.pushPose();
                 ps.translate(cx, cy, zOffset);
-                ps.mulPose(Axis.XP.rotationDegrees(tiltPitch * cellProg));
-                ps.mulPose(Axis.YP.rotationDegrees(tiltYaw * cellProg));
-                float shrink = 0.93F * (0.55F + 0.45F * cellProg);
+                ps.mulPose(Axis.XP.rotationDegrees(tiltPitch));
+                ps.mulPose(Axis.YP.rotationDegrees(tiltYaw));
+                float shrink = 0.93F;
                 emitExtrudedCrystalPrism(facetTrans, prismGlow, ps,
                         (x0 - cx) * shrink, (y0 - cy) * shrink,
                         (x1 - cx) * shrink, (y1 - cy) * shrink,
                         (x2 - cx) * shrink, (y2 - cy) * shrink,
                         (x3 - cx) * shrink, (y3 - cy) * shrink,
-                        depth, 0.84F * glint, 0.96F * glint, 1.00F, facetAlpha, Math.min(1.0F, fade * 0.52F * cellProg * preShatterBoost));
+                        depth, 0.84F * glint, 0.96F * glint, 1.00F, facetAlpha, Math.min(1.0F, fade * 0.52F * preShatterGleam));
                 ps.popPose();
             }
         }
 
-        // === PASS 1 & 2: KHE NUT HU VO DEN TUYEN + VIEN RAN TAN SAC LAN DAN TU TAM RA NGOAI! ===
-        float coreScale = Math.max(0.050F, size * 0.017F) * (0.85F + progress * 0.35F);
+        // === PASS 1 & 2: KHE NUT HU VO DEN TUYEN + VIEN RAN TAN SAC (DAY DAN & MOC THEM NHANH RAN NGOAI!) ===
+        float coreScale = Math.max(0.050F, size * 0.016F) * (0.88F + progress * 0.34F);
         float chromaShift = coreScale * 0.95F;
         float crackZ = prismDepth * 0.62F;
 
         for (int s = 0; s < spokes; s++) {
             for (int r = 0; r < rings; r++) {
-                float segProg = Mth.clamp((progress - ringStart[r] - spokeDelay[s] * 0.8F) / (ringSpan[r] * 0.75F), 0.0F, 1.0F);
-                if (segProg <= 0.01F) continue;
-
                 float ax = vx[r][s], ay = vy[r][s];
-                float bx = Mth.lerp(segProg, ax, vx[r + 1][s]);
-                float by = Mth.lerp(segProg, ay, vy[r + 1][s]);
+                float bx = vx[r + 1][s], by = vy[r + 1][s];
                 float w0 = coreScale * (1.28F - r * 0.30F);
-                float w1 = coreScale * (0.98F - r * 0.28F) * (0.35F + 0.65F * segProg);
+                float w1 = coreScale * (0.98F - r * 0.28F);
 
                 emitTaperedCrackZ(prismGlow, ps, ax - chromaShift, ay + chromaShift * 0.5F, bx - chromaShift, by + chromaShift * 0.5F,
                         -crackZ * 0.7F, w0 * 1.85F, w1 * 1.75F, 0.85F, 0.97F, 1.00F, fade * 0.70F);
@@ -183,20 +165,29 @@ public final class GuraProceduralMeshes {
                     emitTaperedCrackZ(voidSolid, ps, ax, ay, bx, by, -crackZ, w0 * 0.88F, w1 * 0.78F, 0.012F, 0.020F, 0.032F, 1.0F);
                 }
             }
+
+            // Nhanh nut ria ngoai (Outer Creeping Fracture Spurs) tu tu moc dai ra tu vong ngoai khi progress: 0.20 -> 0.90!
+            float spurProg = Mth.clamp((progress - 0.18F - (s % 3) * 0.08F) / 0.55F, 0.0F, 1.0F);
+            if (spurProg > 0.02F) {
+                float ox = vx[rings][s], oy = vy[rings][s];
+                float ang = baseAngles[s] + ((s % 2 == 0) ? 0.18F : -0.18F);
+                float spurLen = half * 0.36F * spurProg;
+                float ex = ox + Mth.cos(ang) * spurLen;
+                float ey = oy + Mth.sin(ang) * spurLen;
+                float sw = coreScale * 0.62F;
+                emitTaperedCrackZ(prismGlow, ps, ox, oy, ex, ey, crackZ * 0.80F, sw * 1.6F, sw * 0.25F, 0.95F, 0.99F, 1.0F, fade * 0.92F);
+                if (fade > 0.15F) {
+                    emitTaperedCrackZ(voidSolid, ps, ox, oy, ex, ey, crackZ * 0.95F, sw * 0.72F, sw * 0.12F, 0.012F, 0.020F, 0.032F, 1.0F);
+                }
+            }
         }
 
-        // Nhanh mang nhen vong ngang cung bo lan ra dan theo tung vong!
         for (int r = 1; r <= rings; r++) {
-            float webStart = ringStart[r - 1] + ringSpan[r - 1] * 0.55F;
             for (int s = 0; s < spokes; s++) {
                 if (r == rings && ((s + seed) % 3 == 0)) continue;
-                float webProg = Mth.clamp((progress - webStart - spokeDelay[s] * 0.6F) / 0.24F, 0.0F, 1.0F);
-                if (webProg <= 0.01F) continue;
-
                 int sNext = (s + 1) % spokes;
                 float ax = vx[r][s], ay = vy[r][s];
-                float bx = Mth.lerp(webProg, ax, vx[r][sNext]);
-                float by = Mth.lerp(webProg, ay, vy[r][sNext]);
+                float bx = vx[r][sNext], by = vy[r][sNext];
                 float w = coreScale * (0.74F - r * 0.14F);
 
                 emitTaperedCrackZ(prismGlow, ps, ax, ay, bx, by, crackZ * 0.80F, w * 1.65F, w * 1.45F, 0.92F, 0.98F, 1.0F, fade * 0.90F);
@@ -210,7 +201,7 @@ public final class GuraProceduralMeshes {
         if (fade > 0.15F) {
             MaguProceduralMeshes.renderSphere(ps, voidSolid, coreScale * 2.2F, 6, 8, 0.01F, 0.018F, 0.03F, 1.0F, LightTexture.FULL_BRIGHT);
         }
-        MaguProceduralMeshes.renderSphere(ps, prismGlow, coreScale * 3.2F, 6, 8, 0.96F, 1.0F, 1.0F, fade * 0.70F, LightTexture.FULL_BRIGHT);
+        MaguProceduralMeshes.renderSphere(ps, prismGlow, coreScale * 3.2F, 6, 8, 0.96F, 1.0F, 1.0F, fade * 0.72F, LightTexture.FULL_BRIGHT);
         ps.popPose();
     }
 
@@ -486,68 +477,291 @@ public final class GuraProceduralMeshes {
     // 3. QUAKE BUBBLE, DIVE CONE, VOLUMETRIC SHOCKWAVE WALL, PILLAR, RIFT, SKY SLASH, HAKI 2-PASS
     // -------------------------------------------------------------------------
     /**
-     * REWORK (v4.0): Loai bo cuc cau trang sang loa!
-     * Thay bang luong song ap suat mong, mo ao, om sat canh tay / nam dam / luoi dao:
-     *  - 3 vong gon song khong khi mong nghieng goc dao dong va thu hep vao tam (alpha thap 0.18..0.32).
-     *  - Mang khuc xa khong khi cuc mo (alpha 0.08) + tia rung nhe tao cam giac tu luc chan dong that!
+     * HIEU UNG GIA TOC SIEU AM CHO [F] SLAM_DIVE & [R] METEOR SLAM (Thay hoan toan hinh chu V nhua cu!):
+     *  - Xoay dung theo vector van toc lao 3D thuc te (dir).
+     *  - 4 Vong nen khong khi sieu am (Mach Collars) truot nhanh ve phia sau lung.
+     *  - 10 Dai gio xe khong khi (Kinetic Speed Streaks) chay vuot qua hai ben vai tao cam giac toc do cuc gat!
      */
-    public static void renderQuakeBubble(PoseStack ps, MultiBufferSource buffers,
-                                         float radius, float timeTicks, float alpha) {
-        // Thu gon kich thuoc vua van quanh ban tay/luoi dao (khong qua to, khong che mat!)
-        float r = Math.min(0.46F, radius * 0.62F);
-        VertexConsumer waveTrans = trans(buffers, TEX_QUAKE_WAVE);
-        VertexConsumer subtleGlow = glow(buffers, TEX_QUAKE_WAVE);
+    public static void renderKineticDiveVfx(PoseStack ps, MultiBufferSource buffers,
+                                            Vec3 pos, Vec3 velocity, float timeTicks) {
+        Vec3 dir = velocity.lengthSqr() > 1e-4 ? velocity.normalize() : new Vec3(0, -1, 0);
+        VertexConsumer waveGlow = glow(buffers, TEX_QUAKE_WAVE);
+        VertexConsumer whiteGlow = glow(buffers, MaguProceduralMeshes.WHITE_TEX);
 
         ps.pushPose();
-        // 1) Lop mang khi nen cuc mong mo ao (alpha 0.08 -> trong suot nhu khong khi rung!)
-        MaguProceduralMeshes.renderSphere(ps, waveTrans,
-                r * 0.75F, 8, 10, 0.85F, 0.96F, 1.00F, alpha * 0.11F, LightTexture.FULL_BRIGHT);
+        ps.translate(pos.x, pos.y + 0.95, pos.z);
+        MaguProceduralMeshes.orientPoseAlong(ps, dir); // +Z = huong lao, -Z = phia sau duoi!
 
-        // 2) 3 vong song ap suat mong xoay nghieng 3 truc khac nhau + co bop nhe theo nhip tu luc!
-        for (int k = 0; k < 3; k++) {
-            float cycle = ((timeTicks * 0.09F + k * 0.33F) % 1.0F);
-            float ringR = r * (1.35F - cycle * 0.75F); // Tu ngoai thu dan vao tam canh tay!
-            float ringAlpha = Mth.sin(cycle * (float) Math.PI) * alpha * 0.38F;
-            if (ringAlpha <= 0.02F) continue;
+        // 1) 4 Vong nen am thanh (Sonic Mach Collars) truot nguoc ve phia sau voi toc do cao!
+        for (int k = 0; k < 4; k++) {
+            float cyc = ((timeTicks * 0.24F + k * 0.25F) % 1.0F);
+            float zBack = 0.65F - cyc * 4.8F; // Truot tu mui (+0.65) ra duoi (-4.15)
+            float rad = 0.55F + cyc * 1.45F;
+            float ringAlpha = Mth.sin(cyc * (float) Math.PI) * 0.72F;
+            if (ringAlpha <= 0.04F) continue;
+            renderVerticalShockCollarZ(ps, waveGlow, zBack, rad, rad * 0.22F, 0.84F, 0.97F, 1.00F, ringAlpha);
+        }
 
-            ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(timeTicks * (16.0F + k * 9.0F) + k * 60.0F));
-            ps.mulPose(Axis.XP.rotationDegrees(52.0F + k * 38.0F));
-            renderThinOrbitalRing(ps, subtleGlow, ringR, ringR * 0.14F, 0.84F, 0.96F, 1.00F, ringAlpha);
-            ps.popPose();
+        // 2) 10 Dai gio xe toc do cao (Speed Lines) vuot qua 2 ben nguoi!
+        for (int i = 0; i < 10; i++) {
+            float ang = (float) (2.0 * Math.PI * i / 10.0) + timeTicks * 0.08F;
+            float cyc = ((timeTicks * 0.30F + i * 0.19F) % 1.0F);
+            float radial = 0.65F + (i % 3) * 0.34F;
+            float sx = Mth.cos(ang) * radial;
+            float sy = Mth.sin(ang) * radial;
+            float zHead = 0.95F - cyc * 3.8F;
+            float len = 1.65F + (i % 2) * 0.95F;
+            float streakAlpha = Mth.sin(cyc * (float) Math.PI) * 0.78F;
+            if (streakAlpha <= 0.04F) continue;
+            MaguProceduralMeshes.renderTaperedLightningSegment(ps, whiteGlow,
+                    new Vec3(sx, sy, zHead), new Vec3(sx * 1.18F, sy * 1.18F, zHead - len),
+                    0.055F, 0.010F, 0.88F, 0.98F, 1.00F, streakAlpha);
         }
         ps.popPose();
     }
 
-    private static void renderThinOrbitalRing(PoseStack ps, VertexConsumer vc, float radius, float thickness,
-                                              float r, float g, float b, float a) {
+    private static void renderVerticalShockCollarZ(PoseStack ps, VertexConsumer vc, float z, float radius,
+                                                   float thickness, float r, float g, float b, float a) {
         Matrix4f m = ps.last().pose();
         Matrix3f nMat = ps.last().normal();
         int l = LightTexture.FULL_BRIGHT;
-        int segs = 20;
-        float inner = Math.max(0.02F, radius - thickness);
+        int segs = 24;
+        float inner = Math.max(0.1F, radius - thickness);
         for (int i = 0; i < segs; i++) {
             float a0 = (float) (2.0 * Math.PI * i / segs);
             float a1 = (float) (2.0 * Math.PI * (i + 1) / segs);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
             float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.vertex(m, c0 * inner, 0, s0 * inner).color(r, g, b, a * 0.15F).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
-            vc.vertex(m, c1 * inner, 0, s1 * inner).color(r, g, b, a * 0.15F).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
-            vc.vertex(m, c1 * radius, 0, s1 * radius).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
-            vc.vertex(m, c0 * radius, 0, s0 * radius).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            vc.vertex(m, c0 * inner, s0 * inner, z + 0.18F).color(r, g, b, a * 0.12F).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 0, 1).endVertex();
+            vc.vertex(m, c1 * inner, s1 * inner, z + 0.18F).color(r, g, b, a * 0.12F).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 0, 1).endVertex();
+            vc.vertex(m, c1 * radius, s1 * radius, z - 0.25F).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 0, 1).endVertex();
+            vc.vertex(m, c0 * radius, s0 * radius, z - 0.25F).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 0, 1).endVertex();
         }
     }
 
-    public static void renderDiveCone(PoseStack ps, MultiBufferSource buffers, Vec3 pos, float timeTicks) {
-        float scroll = (timeTicks * 0.18F) % 1.0F;
+    /**
+     * Tang Kinh Khong Gian bi DAM XUYEN VO NGAY khi lao xuong o [F] Sovereign's Leap!
+     * (Khung kinh vo co lo thung o giua noi nhan vat vua xuyen qua + tia nut chop sang 0.5s!)
+     */
+    public static void renderPiercedGlassWall(PoseStack ps, MultiBufferSource buffers,
+                                              Vec3 pos, Vec3 dirPoint, float size, float progress, long seed) {
+        Vec3 normal = dirPoint.subtract(pos);
+        if (normal.lengthSqr() < 1e-5) normal = new Vec3(0, -1, 0);
+        else normal = normal.normalize();
+
+        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
+        float expand = 0.85F + progress * 0.55F;
+        float rInner = size * 0.22F * (1.0F + progress * 0.9F); // Lo thung mo rong ngay noi nhan vat xuyen qua!
+        float rOuter = size * 0.55F * expand;
+
+        VertexConsumer prismGlow = glow(buffers, MaguProceduralMeshes.WHITE_TEX);
+        VertexConsumer voidSolid = solidWhite(buffers);
+        VertexConsumer glassTrans = trans(buffers, TEX_QUAKE_CRACK);
+
         ps.pushPose();
-        ps.translate(pos.x, pos.y + 0.2, pos.z);
-        MaguProceduralMeshes.renderScrollingCylinderY(ps, solidWhite(buffers),
-                -0.4F, 2.2F, 0.12F, 0.72F, 12, 0.02F, 0.02F, 0.04F, 1.0F, scroll, 1.0F);
-        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 24.0F));
-        MaguProceduralMeshes.renderScrollingCylinderY(ps, glow(buffers, TEX_QUAKE_WAVE),
-                -0.5F, 2.5F, 0.22F, 1.38F, 16, 0.94F, 0.99F, 1.0F, 0.84F, scroll * 1.4F, 1.6F);
+        ps.translate(pos.x, pos.y, pos.z);
+        MaguProceduralMeshes.orientPoseAlong(ps, normal);
+
+        int segs = 8;
+        Random rand = new Random(seed);
+        for (int i = 0; i < segs; i++) {
+            float a0 = (float) (2.0 * Math.PI * i / segs);
+            float a1 = (float) (2.0 * Math.PI * (i + 1) / segs);
+            float j0 = 0.85F + rand.nextFloat() * 0.30F;
+            float j1 = 0.85F + rand.nextFloat() * 0.30F;
+            float ix0 = Mth.cos(a0) * rInner, iy0 = Mth.sin(a0) * rInner;
+            float ix1 = Mth.cos(a1) * rInner, iy1 = Mth.sin(a1) * rInner;
+            float ox0 = Mth.cos(a0) * rOuter * j0, oy0 = Mth.sin(a0) * rOuter * j0;
+            float ox1 = Mth.cos(a1) * rOuter * j1, oy1 = Mth.sin(a1) * rOuter * j1;
+
+            // 8 mang kinh vien xung quanh lo thung bay bat ve phia truoc
+            ps.pushPose();
+            ps.translate(0, 0, progress * 0.8F);
+            emitExtrudedCrystalPrism(glassTrans, prismGlow, ps,
+                    ix0, iy0, ix1, iy1, ox1, oy1, ox0, oy0,
+                    0.16F, 0.88F, 0.97F, 1.0F, fade * 0.36F, fade * 0.88F);
+            // Tia ran hu vo den-trang cat tu lo thung ra ngoai
+            emitTaperedCrackZ(prismGlow, ps, ix0, iy0, ox0, oy0, 0.08F, 0.14F, 0.05F, 1.0F, 1.0F, 1.0F, fade * 0.95F);
+            if (fade > 0.25F) {
+                emitTaperedCrackZ(voidSolid, ps, ix0, iy0, ox0, oy0, 0.10F, 0.06F, 0.02F, 0.015F, 0.02F, 0.04F, 1.0F);
+            }
+            ps.popPose();
+        }
         ps.popPose();
+    }
+
+    /**
+     * Song Chan Dong HINH CANH QUAT / TAM GIAC MO RONG cho [Z] Kaishin.
+     */
+    public static void renderFanShockwaveArc(PoseStack ps, MultiBufferSource buffers,
+                                             float width, float progress, float timeTicks) {
+        float halfW = width * 0.5F;
+        float height = Mth.clamp(2.2F + width * 0.22F, 2.4F, 5.6F);
+        float fade = progress > 0.80F ? Mth.clamp((1.0F - progress) / 0.20F, 0.0F, 1.0F) : 1.0F;
+        float bowDepth = Math.min(4.2F, halfW * 0.34F);
+        float scroll = -(timeTicks * 0.14F) % 1.0F;
+
+        VertexConsumer waveGlow = glow(buffers, TEX_QUAKE_WAVE);
+        VertexConsumer crystalVc = trans(buffers, TEX_QUAKE_CRACK);
+        VertexConsumer voidSolid = solidWhite(buffers);
+
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        int segs = 12;
+
+        for (int layer = 0; layer < 2; layer++) {
+            float zOff = -layer * 1.35F;
+            float lFade = fade * (layer == 0 ? 0.92F : 0.52F);
+            float lw = halfW * (1.0F - layer * 0.14F);
+            float lh = height * 0.5F * (1.0F - layer * 0.15F);
+
+            for (int i = 0; i < segs; i++) {
+                float f0 = (i / (float) segs) * 2.0F - 1.0F;
+                float f1 = ((i + 1) / (float) segs) * 2.0F - 1.0F;
+                float x0 = f0 * lw, x1 = f1 * lw;
+                float z0 = zOff - (f0 * f0) * bowDepth;
+                float z1 = zOff - (f1 * f1) * bowDepth;
+                float h0 = lh * (0.45F + 0.55F * (1.0F - f0 * f0));
+                float h1 = lh * (0.45F + 0.55F * (1.0F - f1 * f1));
+                float u0 = i / (float) segs * 3.0F, u1 = (i + 1) / (float) segs * 3.0F;
+
+                emitDoubleQuad(crystalVc, m, nMat, x0, -h0, z0, x1, -h1, z1, x1, h1, z1, x0, h0, z0,
+                        u0, scroll, u1, scroll + 1.0F, 0.85F, 0.96F, 1.0F, lFade * 0.42F);
+                emitDoubleQuad(waveGlow, m, nMat, x0, -h0 * 0.72F, z0 + 0.12F, x1, -h1 * 0.72F, z1 + 0.12F,
+                        x1, h1 * 0.72F, z1 + 0.12F, x0, h0 * 0.72F, z0 + 0.12F,
+                        u0, scroll * 1.4F, u1, scroll * 1.4F + 1.0F, 0.92F, 0.99F, 1.0F, lFade * 0.85F);
+
+                if (layer == 0 && fade > 0.20F) {
+                    emitDoubleQuad(voidSolid, m, nMat, x0, -0.09F, z0 + 0.20F, x1, -0.09F, z1 + 0.20F,
+                            x1, 0.09F, z1 + 0.20F, x0, 0.09F, z0 + 0.20F,
+                            0, 0, 1, 1, 0.02F, 0.03F, 0.05F, 1.0F);
+                }
+            }
+        }
+    }
+
+    /**
+     * Vet chem Luoi Liem Dai Dao 3D cho Murakumogiri [M1].
+     */
+    public static void renderBisentoCrescentArc(PoseStack ps, MultiBufferSource buffers,
+                                                Vec3 pos, float scale, float progress, float yaw) {
+        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
+        float expand = 0.72F + progress * 0.42F;
+        float rOuter = scale * 0.65F * expand;
+        float rInner = rOuter * 0.56F;
+        VertexConsumer waveGlow = glow(buffers, TEX_QUAKE_WAVE);
+        VertexConsumer voidSolid = solidWhite(buffers);
+
+        ps.pushPose();
+        ps.translate(pos.x, pos.y, pos.z);
+        ps.mulPose(Axis.YP.rotationDegrees(-yaw));
+        ps.mulPose(Axis.ZP.rotationDegrees(18.0F * ((yaw >= 0) ? 1.0F : -1.0F)));
+
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        int segs = 12;
+        float arcSpan = (float) Math.toRadians(135.0);
+        for (int i = 0; i < segs; i++) {
+            float f0 = i / (float) segs;
+            float f1 = (i + 1) / (float) segs;
+            float a0 = -arcSpan * 0.5F + f0 * arcSpan;
+            float a1 = -arcSpan * 0.5F + f1 * arcSpan;
+            float taper0 = Mth.sin(f0 * (float) Math.PI);
+            float taper1 = Mth.sin(f1 * (float) Math.PI);
+
+            float ri0 = Mth.lerp(taper0, rOuter, rInner);
+            float ri1 = Mth.lerp(taper1, rOuter, rInner);
+            float x0i = Mth.sin(a0) * ri0, z0i = Mth.cos(a0) * ri0;
+            float x1i = Mth.sin(a1) * ri1, z1i = Mth.cos(a1) * ri1;
+            float x0o = Mth.sin(a0) * rOuter, z0o = Mth.cos(a0) * rOuter;
+            float x1o = Mth.sin(a1) * rOuter, z1o = Mth.cos(a1) * rOuter;
+
+            emitDoubleQuad(waveGlow, m, nMat, x0i, 0, z0i, x1i, 0, z1i, x1o, 0.08F, z1o, x0o, 0.08F, z0o,
+                    f0, 0, f1, 1, 0.86F, 0.98F, 1.0F, fade * 0.94F);
+            if (fade > 0.25F) {
+                float rm0 = Mth.lerp(0.28F, rOuter, ri0);
+                float rm1 = Mth.lerp(0.28F, rOuter, ri1);
+                emitDoubleQuad(voidSolid, m, nMat, Mth.sin(a0) * rm0, 0.05F, Mth.cos(a0) * rm0,
+                        Mth.sin(a1) * rm1, 0.05F, Mth.cos(a1) * rm1,
+                        x1o * 0.94F, 0.06F, z1o * 0.94F, x0o * 0.94F, 0.06F, z0o * 0.94F,
+                        0, 0, 1, 1, 0.02F, 0.03F, 0.05F, 1.0F);
+            }
+        }
+        ps.popPose();
+    }
+
+    /**
+     * TAM CHI HUONG DAP 30 BLOCK GON SACH, SẮC NÉT, DE NHIN CHO [F] SOVEREIGN'S LEAP:
+     *  - Loai bo het lop texture roi mat! Chi ve:
+     *     1) 1 vong tron ngoai sac net (R = 3.8b) + 1 vong tam bullseye nho (R = 0.85b).
+     *     2) 4 vach chia huong sac canh (N/S/E/W) + 1 tia dinh vi doc mong cao 3.4b tu tam de nhin ro qua co/doi!
+     *  - < 1.75s: Mau xanh duong bang sach se (#4CC9F0).
+     *  - >= 1.75s: Chuyen TRANG RUC (#FFFFFF) + 1 vong xung bao hieu DA SAN SANG PHONG!
+     */
+    public static void renderLandingIndicator(PoseStack ps, MultiBufferSource buffers,
+                                              Vec3 pos, boolean canEarlyLaunch, float timeTicks) {
+        VertexConsumer lineGlow = glow(buffers, MaguProceduralMeshes.WHITE_TEX);
+        float rCol = canEarlyLaunch ? 1.00F : 0.35F;
+        float gCol = canEarlyLaunch ? 1.00F : 0.84F;
+        float bCol = 1.00F;
+        float alpha = canEarlyLaunch ? 0.95F : 0.78F;
+        float outerR = canEarlyLaunch ? (3.85F + 0.14F * Mth.sin(timeTicks * 1.4F)) : 3.80F;
+
+        ps.pushPose();
+        ps.translate(pos.x, pos.y + 0.10, pos.z);
+
+        // 1) Vong ngoai manh sac + Vong bullseye o tam
+        renderCleanGroundRing(ps, lineGlow, outerR, 0.16F, rCol, gCol, bCol, alpha);
+        renderCleanGroundRing(ps, lineGlow, 0.85F, 0.10F, rCol, gCol, bCol, alpha);
+
+        // 2) 4 vach ngam N/S/E/W quay rat cham tao cam giac khoa muc tieu
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * (canEarlyLaunch ? 4.0F : 1.5F)));
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        for (int i = 0; i < 4; i++) {
+            float ang = (float) (Math.PI * 0.5 * i);
+            float c = Mth.cos(ang), s = Mth.sin(ang);
+            float px = -s * 0.08F, pz = c * 0.08F;
+            float rIn = outerR - 0.85F, rOut = outerR + 0.25F;
+            emitDoubleQuad(lineGlow, m, nMat,
+                    c * rIn - px, 0.02F, s * rIn - pz,
+                    c * rIn + px, 0.02F, s * rIn + pz,
+                    c * rOut + px, 0.02F, s * rOut + pz,
+                    c * rOut - px, 0.02F, s * rOut - pz,
+                    0, 0, 1, 1, rCol, gCol, bCol, alpha);
+        }
+        ps.popPose();
+
+        // 3) Tia dinh vi doc manh cao 3.4b ngay tam (giup nhin cuc ro diem dap tu tren cao!)
+        MaguProceduralMeshes.renderScrollingCylinderY(ps, lineGlow, 0.0F, 3.4F, 0.07F, 0.02F, 8,
+                rCol, gCol, bCol, canEarlyLaunch ? 0.72F : 0.42F, 0.0F, 1.0F);
+
+        // 4) Khi >= 1.75s: 1 vong khoa muc tieu gian no nhe
+        if (canEarlyLaunch) {
+            float cyc = (timeTicks * 0.10F) % 1.0F;
+            renderCleanGroundRing(ps, lineGlow, outerR * (0.95F + cyc * 0.45F), 0.11F, 1.0F, 1.0F, 1.0F, (1.0F - cyc) * 0.85F);
+        }
+        ps.popPose();
+    }
+
+    private static void renderCleanGroundRing(PoseStack ps, VertexConsumer vc, float radius, float thickness,
+                                              float r, float g, float b, float a) {
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        int l = LightTexture.FULL_BRIGHT;
+        int segs = 36;
+        float inner = Math.max(0.05F, radius - thickness);
+        for (int i = 0; i < segs; i++) {
+            float a0 = (float) (2.0 * Math.PI * i / segs);
+            float a1 = (float) (2.0 * Math.PI * (i + 1) / segs);
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            vc.vertex(m, c0 * inner, 0.02F, s0 * inner).color(r, g, b, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            vc.vertex(m, c1 * inner, 0.02F, s1 * inner).color(r, g, b, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            vc.vertex(m, c1 * radius, 0.02F, s1 * radius).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            vc.vertex(m, c0 * radius, 0.02F, s0 * radius).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+        }
     }
 
     public static void renderSmoothCircularShockwave(PoseStack ps, MultiBufferSource buffers,
@@ -642,10 +856,7 @@ public final class GuraProceduralMeshes {
         ps.mulPose(Axis.XP.rotationDegrees(-16.0F));
         MaguProceduralMeshes.renderBox(ps, glowVc, 0.08F, 1.1F, 0.36F, 0.96F, 1.0F, 1.0F, 0.95F, LightTexture.FULL_BRIGHT);
         ps.popPose();
-        ps.pushPose();
-        ps.translate(0, 1.5F, 0.10F);
-        renderQuakeBubble(ps, buffers, 0.72F, timeTicks, 0.95F);
-        ps.popPose();
+
     }
 
     // -------------------------------------------------------------------------
@@ -777,81 +988,5 @@ public final class GuraProceduralMeshes {
         vc.vertex(m, x0, y0, z0).color(r, g, b, a).uv(u0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
         vc.vertex(m, x3, y3, z3).color(r, g, b, a).uv(u0, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
         vc.vertex(m, x2, y2, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
-    }
-
-    public static void renderLandingIndicator(PoseStack ps, MultiBufferSource buffers,
-                                              Vec3 pos, boolean canEarlyLaunch, float timeTicks) {
-        float pulse = 0.88F + 0.12F * Mth.sin(timeTicks * 0.25F);
-        float r = canEarlyLaunch ? 0.35F : 0.95F;
-        float g = canEarlyLaunch ? 0.95F : 0.85F;
-        float b = canEarlyLaunch ? 1.0F : 0.35F;
-        Vec3 ground = new Vec3(pos.x, pos.y + 0.08, pos.z);
-        renderSmoothCircularShockwave(ps, buffers, ground, 2.2F * pulse, 0.88F, r, g, b);
-        renderSmoothCircularShockwave(ps, buffers, ground, 1.15F * pulse, 0.72F, 1.0F, 1.0F, 1.0F);
-    }
-
-    public static void renderBisentoCrescentArc(PoseStack ps, MultiBufferSource buffers,
-                                                Vec3 pos, float scale, float progress, float yaw) {
-        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
-        if (fade <= 0.02F) return;
-        VertexConsumer vc = glow(buffers, TEX_QUAKE_WAVE);
-        ps.pushPose();
-        ps.translate(pos.x, pos.y, pos.z);
-        ps.mulPose(Axis.YP.rotationDegrees(-yaw));
-        Matrix4f m = ps.last().pose();
-        Matrix3f nMat = ps.last().normal();
-        int segs = 16;
-        float rOuter = scale * (0.85F + progress * 0.55F);
-        float rInner = rOuter * 0.58F;
-        float startAng = -1.15F;
-        float endAng = 1.15F;
-        for (int i = 0; i < segs; i++) {
-            float t0 = (float) i / segs;
-            float t1 = (float) (i + 1) / segs;
-            float a0 = Mth.lerp(t0, startAng, endAng);
-            float a1 = Mth.lerp(t1, startAng, endAng);
-            float w0 = Mth.sin(t0 * (float) Math.PI);
-            float w1 = Mth.sin(t1 * (float) Math.PI);
-            float ro0 = Mth.lerp(w0, rInner, rOuter);
-            float ro1 = Mth.lerp(w1, rInner, rOuter);
-            emitDoubleQuad(vc, m, nMat,
-                    Mth.sin(a0) * rInner, 0.0F, Mth.cos(a0) * rInner,
-                    Mth.sin(a0) * ro0, 0.0F, Mth.cos(a0) * ro0,
-                    Mth.sin(a1) * ro1, 0.0F, Mth.cos(a1) * ro1,
-                    Mth.sin(a1) * rInner, 0.0F, Mth.cos(a1) * rInner,
-                    t0, 0.0F, t1, 1.0F,
-                    0.85F, 0.96F, 1.0F, fade * 0.9F);
-        }
-        ps.popPose();
-    }
-
-    public static void renderFanShockwaveArc(PoseStack ps, MultiBufferSource buffers,
-                                             float width, float progress, float timeTicks) {
-        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
-        if (fade <= 0.02F) return;
-        VertexConsumer vc = glow(buffers, TEX_QUAKE_WAVE);
-        ps.pushPose();
-        Matrix4f m = ps.last().pose();
-        Matrix3f nMat = ps.last().normal();
-        float halfW = Math.max(0.6F, width * 0.5F);
-        float height = 1.6F + width * 0.22F;
-        float curveZ = 0.85F + 0.15F * Mth.sin(timeTicks * 0.35F);
-        int segs = 14;
-        for (int i = 0; i < segs; i++) {
-            float t0 = (float) i / segs;
-            float t1 = (float) (i + 1) / segs;
-            float x0 = Mth.lerp(t0, -halfW, halfW);
-            float x1 = Mth.lerp(t1, -halfW, halfW);
-            float z0 = (1.0F - (t0 * 2.0F - 1.0F) * (t0 * 2.0F - 1.0F)) * curveZ;
-            float z1 = (1.0F - (t1 * 2.0F - 1.0F) * (t1 * 2.0F - 1.0F)) * curveZ;
-            emitDoubleQuad(vc, m, nMat,
-                    x0, -height * 0.45F, z0,
-                    x0, height * 0.55F, z0,
-                    x1, height * 0.55F, z1,
-                    x1, -height * 0.45F, z1,
-                    t0, 0.0F, t1, 1.0F,
-                    0.82F, 0.96F, 1.0F, fade * 0.9F);
-        }
-        ps.popPose();
     }
 }

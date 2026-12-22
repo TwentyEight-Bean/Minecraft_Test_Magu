@@ -205,10 +205,10 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             //   Stage 3 (12..17): Impact Hold & Recoil — Giu the dang rong rung chan, ngua nhe nguc
             //   Stage 4 (18..22): Recovery — Thu tay muot ve tu the chien dau
             int ts = g.getTsunamiTicks();
-            if (ts > 0 && ts <= 22) {
+            if (ts > 0 && ts <= 38) {
                 float tremor = Mth.sin(ageInTicks * 3.0F) * 0.07F;
-                if (ts <= 6) {
-                    float p = ts / 6.0F;
+                if (ts < 18) {
+                    float p = Math.min(1.0F, ts / 16.0F);
                     float e = p * p * (3.0F - 2.0F * p); // smoothstep
                     this.rightArm.xRot = Mth.lerp(e, -0.30F, -1.28F);
                     this.leftArm.xRot  = Mth.lerp(e, -0.30F, -1.28F);
@@ -219,8 +219,8 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                     this.body.xRot     = 0.18F * e;
                     this.rightLeg.zRot = 0.20F * e;
                     this.leftLeg.zRot  = -0.20F * e;
-                } else if (ts <= 11) {
-                    float p = (ts - 6) / 5.0F;
+                } else if (ts <= 23) {
+                    float p = (ts - 17) / 6.0F;
                     float snap = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p); // ease-out cubic cuc nhanh!
                     this.rightArm.xRot = Mth.lerp(snap, -1.28F, -1.52F);
                     this.leftArm.xRot  = Mth.lerp(snap, -1.28F, -1.52F);
@@ -232,7 +232,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                     this.head.xRot     = -0.18F * snap;
                     this.rightLeg.zRot = 0.24F;
                     this.leftLeg.zRot  = -0.24F;
-                } else if (ts <= 17) {
+                } else if (ts <= 33) {
                     this.rightArm.xRot = -1.52F + tremor;
                     this.leftArm.xRot  = -1.52F - tremor;
                     this.rightArm.zRot = 1.56F + tremor * 0.5F;
@@ -242,7 +242,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                     this.rightLeg.zRot = 0.24F;
                     this.leftLeg.zRot  = -0.24F;
                 } else {
-                    float p = (ts - 17) / 5.0F;
+                    float p = (ts - 33) / 5.0F;
                     this.rightArm.xRot = Mth.lerp(p, -1.52F, -0.35F);
                     this.leftArm.xRot  = Mth.lerp(p, -1.52F, -0.35F);
                     this.rightArm.zRot = Mth.lerp(p, 1.56F, 0.12F);

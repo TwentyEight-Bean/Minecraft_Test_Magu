@@ -43,47 +43,57 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Bo dieu khien trung tam Gura Gura no Mi (v4.0 — Heavy Emperor Feel & Sovereign's Leap):
- *  - [M1] Heavy Quake Strikes / Murakumogiri Arts (+1.8b reach & +25% armor-piercing crescent cleave!)
- *  - [Z]  Kaishin — Expanding Fan/Triangle Cone Shockwave (2.6b -> 18..24b wide!) + Progressive Voronoi Anchor
- *  - [X]  Resonance Rupture — Chain Detonate Anchors (+35% on Marked) OR 5 Inclined 3D Tectonic Slabs
- *  - [C]  Spatial Clamp — 2 Parallel 8x8 Palms gliding inward -> Fused COLOSSAL 13.5x13.5 Anchor!
- *  - [G]  Murakumogiri: Heaven-Splitting Clash (0.95s heavy wind-up -> 180° Sky Split + 2-Pass Haki)
- *  - [V]  Seaquake: Twin Abyssal Tsunamis (1.0s wind-up -> 2 Terrain-Following 3D Tsunamis, zero vanish!)
- *  - [R]  Shima Yurashi — Slow Heavy Ultimate (3.7s cast/slam -> 360° Deep Hemispherical Meteor Crater R=22, D=13!)
- *  - [F]  Sovereign's Leap — Clean 2-Beat State Machine (Stomp PvE Stun/PvP Shake -> Feather Hover 30b Aim -> Meteor Slam!)
+ * Bo dieu khien trung tam Gura Gura no Mi (v4.1 — Fracture-First Causality & Instant-Leap Sovereign's Leap):
+ *  - QUY TAC LOGIC CỐT LÕI: Moi skill lien quan kinh vo deu DAP VAO KHONG GIAN TRUOC -> KINH NUT LAN RONG TU TU ->
+ *    DEN LUC VO TUNG MOI BUNG HOAT ANH / SONG / HAKI TIEP THEO!
+ *  - [Z] Kaishin : Dam kinh (Xung kich 1) -> Kinh lan rong 1.4s..1.7s -> VO KINH -> Phong Song Hinh Canh Quat!
+ *  - [C] Spatial Clamp : 2 tuong cach 5b (Hit 1 + Choang + Nen vao trong) -> 1.0s -> Vut giat cach 3b & To hon (Hit 2) -> 0.5s -> Va cham No & Vo kinh outro!
+ *  - [G] Heaven Splitter: Dam kinh truoc (0.9s lan rong + set Haki) -> VO KINH -> Bung chem 180° + Che troi + Haki 2-Pass!
+ *  - [V] Twin Tsunamis  : 1.0s ran gong -> Dam 2 ben (0.75s kinh 2 ben lan rong) -> VO KINH -> Song Than tran ra -> Va cham no them 1 phat!
+ *  - [F] Sovereign's Leap: Bam 1 LAN la dam chan no + NHAY CAO LIEN -> Roi nhe cong long ngam 30b -> Lao xuyen 3-4 tang kinh vo ngay -> Dap no!
  */
 public final class GuraSkillManager {
-    public static final int CD_M1 = 14;   // Nhip danh dam nang tay chuan Tu Hoang
-    public static final int CD_Z = 110;   // 5.5s
-    public static final int CD_X = 120;   // 6.0s
-    public static final int CD_C = 190;   // 9.5s
-    public static final int CD_G = 240;   // 12.0s
-    public static final int CD_V = 300;   // 15.0s
-    public static final int CD_R = 440;   // 22.0s
-    public static final int CD_F = 220;   // 11.0s cho [F] Sovereign's Leap
+    public static final int CD_M1 = 14;
+    public static final int CD_Z = 110;
+    public static final int CD_X = 120;
+    public static final int CD_C = 190;
+    public static final int CD_G = 240;
+    public static final int CD_V = 300;
+    public static final int CD_R = 440;
+    public static final int CD_F = 220;
 
-    // Heavy deliberate wind-up & timing constants
+    // [Z] Kaishin timings
     public static final int Z_HOLD_THRESHOLD = 9;    // 0.45s
     public static final int Z_MAX_CHARGE = 28;       // 1.40s
-    public static final int CLAMP_WINDUP = 17;       // 0.85s mo 2 tuong song song
-    public static final int CLAMP_CLAP_END = 29;     // 1.45s va cham hop nhat thanh 13.5x13.5!
-    public static final int MEIDO_WINDUP = 19;       // 0.95s gong dai dao + Haki
-    public static final int MEIDO_IMPACT = 26;       // 1.30s bung no Haki 2-Pass
+    public static final int Z_CRACK_TAP_TICKS = 28;  // 1.40s kinh lan rong roi vo -> song canh quat
+    public static final int Z_CRACK_HOLD_TICKS = 34; // 1.70s kinh lan rong roi vo -> dai song canh quat
 
-    // Slow, Heavy Ultimate [R] Shima Yurashi timings (total 3.7s cast -> meteor crater!)
-    public static final int SHIMA_CROUCH_TICKS = 8;  // 0.4s ha trong tam rung dat
-    public static final int SHIMA_LEAP_TICKS   = 24; // 0.4s -> 1.2s nhay vot len +18 block!
-    public static final int SHIMA_CHARGE_TICKS = 60; // 1.2s -> 3.0s lo lung gong bau troi 38b (1.8s!)
-    public static final int SHIMA_SLAM_TICKS   = 74; // 3.0s -> 3.7s lao cam sao bang dap xuong dat!
-    public static final int SHIMA_END_TICKS    = 94; // 3.7s -> 4.7s hoi the sau dai no thien thach
+    // [C] Spatial Clamp 3-stage stepped crush exact timings
+    public static final int CLAMP_STAGE2_TICK = 21;  // +1.0s: vut giat tu 5b -> 3b & to hon
+    public static final int CLAMP_STAGE3_TICK = 31;  // +0.5s: sap cham nhau 0b -> no lon & vo kinh outro!
 
-    // [F] Sovereign's Leap 4-State Machine exact timings (ZERO setNoGravity!)
-    public static final int F_STOMP_TICKS = 16;      // 0.80s ran dam
-    public static final int F_RECAST_TICKS = 100;    // 5.00s cua so bam lan 2
-    public static final int F_HOVER_MIN_LAUNCH = 35; // 1.75s moc duoc phep phong som
+    // [G] Heaven Splitter (glass crack first -> shatter -> unleash!)
+    public static final int MEIDO_STRIKE_GLASS_TICK = 9;  // 0.45s dam kinh truoc
+    public static final int MEIDO_SHATTER_TICK = 27;      // +0.90s kinh lan rong & vo -> bung Haki 180°!
+
+    // [V] Twin Tsunamis (1.0s wind-up -> 0.75s fracture expand & shatter -> waves -> collide!)
+    public static final int TSUNAMI_PUNCH_TICK = 20;      // 1.00s ran gong -> dam 2 ben
+    public static final int TSUNAMI_RELEASE_TICK = 35;    // +0.75s (15t) kinh lan rong & VO -> 2 song than tran!
+    public static final int TSUNAMI_TRAVEL_TICKS = 64;    // 3.20s song lao vao nhau
+    public static final int TSUNAMI_COLLIDE_TICK = TSUNAMI_RELEASE_TICK + TSUNAMI_TRAVEL_TICKS; // tick 99 -> va cham no!
+
+    // [R] Shima Yurashi (Slow Heavy Ultimate -> 360° Deep Hemispherical Meteor Crater)
+    public static final int SHIMA_CROUCH_TICKS = 8;
+    public static final int SHIMA_LEAP_TICKS   = 24;
+    public static final int SHIMA_CHARGE_TICKS = 60;
+    public static final int SHIMA_SLAM_TICKS   = 74;
+    public static final int SHIMA_END_TICKS    = 94;
+
+    // [F] Sovereign's Leap (1-press stomp+leap -> feather hover 30b -> glass-piercing dive!)
+    public static final int F_STOMP_TICKS = 9;       // 0.45s ran dam gon, dam xong nhay cao LIEN!
+    public static final int F_HOVER_MIN_LAUNCH = 35; // 1.75s moc cho phong som
     public static final int F_HOVER_MAX_TICKS = 56;  // 2.80s tu dong phong
-    public static final int F_DIVE_MAX_TICKS = 35;   // 1.75s thoi gian lao toi da
+    public static final int F_DIVE_MAX_TICKS = 35;   // 1.75s lao toi da
     public static final double F_AIM_MAX_RANGE = 30.0;
 
     private GuraSkillManager() {}
@@ -94,7 +104,7 @@ public final class GuraSkillManager {
             if (!data.hasFruit()) return;
             if (data.isInvulnerableSkillState()) return;
 
-            // Khi dang trong pha HOVER_AIM cua [F]: chi cho phep bam F hoac M1 (khi >= 1.75s) de phong som!
+            // Trong pha HOVER_AIM cua [F]: chi cho phep bam F hoac M1 (khi >= 1.75s) de phong som!
             if (data.getFState() == IGuraData.F_HOVER_AIM) {
                 if ((action == GuraInputC2S.ACTION_F_PRESS || action == GuraInputC2S.ACTION_M1)
                         && data.getFStateTicks() >= F_HOVER_MIN_LAUNCH) {
@@ -116,7 +126,7 @@ public final class GuraSkillManager {
                 case GuraInputC2S.ACTION_G_PRESS -> startHeavenSplitter(player, data);
                 case GuraInputC2S.ACTION_V_PRESS -> startTwinTsunamis(player, data);
                 case GuraInputC2S.ACTION_R_PRESS -> startShimaYurashi(player, data);
-                case GuraInputC2S.ACTION_F_PRESS -> handleSovereignLeapInput(player, data);
+                case GuraInputC2S.ACTION_F_PRESS -> startSovereignLeap(player, data);
                 default -> {}
             }
             GuraCapabilityEvents.syncToAll(player);
@@ -124,7 +134,7 @@ public final class GuraSkillManager {
     }
 
     // =========================================================================
-    // SHARED HELPERS (30-BLOCK RAYCAST, ANCHORS, DAMAGE, PET GUARD)
+    // SHARED HELPERS
     // =========================================================================
     public static boolean isEnemyTarget(ServerPlayer caster, LivingEntity entity) {
         if (!entity.isAlive() || entity.getUUID().equals(caster.getUUID())) return false;
@@ -136,12 +146,6 @@ public final class GuraSkillManager {
         return player.getMainHandItem().is(GuraItems.MURAKUMOGIRI.get());
     }
 
-    /**
-     * Thuat toan Raycast 30 block dung CHUNG cho ca Client (LandingIndicatorRenderer) & Server (SLAM_DIVE):
-     *  - Ban tia tu mat theo huong nhin toi da 30.0 block.
-     *  - Neu cham block dac trong 30b -> chot diem tai do.
-     *  - Neu nhin ra khong trung hoac > 30b -> kep cung o moc 30.0 block roi raycast thang xuong duoi (toi da 45b) bam block ran!
-     */
     public static Vec3 computeSovereignAimPoint(Level level, Player player) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle().normalize();
@@ -151,7 +155,6 @@ public final class GuraSkillManager {
         if (hit.getType() != HitResult.Type.MISS) {
             return hit.getLocation();
         }
-        // Kep cung tai 30.0 block -> chieu thang xuong duoi toi da 45 block bam mat block ran (bo qua co/hoa)!
         Vec3 downEnd = maxEnd.add(0, -45.0, 0);
         BlockHitResult downHit = level.clip(new ClipContext(maxEnd, downEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (downHit.getType() != HitResult.Type.MISS) {
@@ -206,8 +209,7 @@ public final class GuraSkillManager {
     }
 
     // =========================================================================
-    // 1. [M1] HEAVY QUAKE STRIKES / MURAKUMOGIRI BISENTO ARTS (Combo 3 nhip nang tay!)
-    //    Noi tai Murakumogiri: +1.8b tam danh, +25% sat thuong xuyen giap, dai chem luoi liem 3D khong lo!
+    // 1. [M1] HEAVY QUAKE STRIKES / MURAKUMOGIRI BISENTO ARTS (3 Nhip nang tay)
     // =========================================================================
     private static void triggerM1(ServerPlayer player, IGuraData data) {
         if (data.getCdM1() > 0 || data.isChargingZ() || data.getKaishinTicks() > 0
@@ -228,16 +230,14 @@ public final class GuraSkillManager {
                 data.setM1Combo(step + 1);
                 data.setCdM1(CD_M1);
             } else {
-                // Nhip 3: Dam vo khong khi 5.5x5.5 + song canh quat nho 12 block!
                 Vec3 crackPos = eye.add(look.scale(2.3));
-                SpatialFractureEntity.spawn(sl, player, crackPos, look, 5.5F, 34, false, true);
+                SpatialFractureEntity.spawn(sl, player, crackPos, look, 5.5F, 30, false, true);
                 GuraShockwaveEntity.launchFan(sl, player, GuraShockwaveEntity.MODE_M1_WAVE, crackPos, look, 1.75, 2.5F, 8.5F, 12.0F, 7);
                 MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, crackPos.x, crackPos.y, crackPos.z, 1.0F, 9), sl, crackPos, 48.0);
                 data.setM1Combo(0);
                 data.setCdM1(CD_M1 + 8);
             }
         } else {
-            // --- NOI TAI DAI DAO MURAKUMOGIRI: Tam chem 6.8 block + Xuyen giap + Luoi liem 3D cuc uy luc! ---
             if (step == 0 || step == 1) {
                 Vec3 slashPos = eye.add(look.scale(3.4));
                 hitLine(sl, player, eye, look, 6.8, 3.4, 11.5F, 0.85, 0.30, 12, true);
@@ -249,9 +249,8 @@ public final class GuraSkillManager {
                 data.setM1Combo(step + 1);
                 data.setCdM1(CD_M1 + 2);
             } else {
-                // Nhip 3 (Bisento Quake Smash): Bo doc Dai Dao xe toac vet nut 6.5x6.5 + song canh quat 13b!
                 Vec3 tipPos = eye.add(look.scale(3.6));
-                SpatialFractureEntity.spawn(sl, player, tipPos, look, 6.5F, 36, false, true);
+                SpatialFractureEntity.spawn(sl, player, tipPos, look, 6.5F, 34, false, true);
                 GuraShockwaveEntity.launchFan(sl, player, GuraShockwaveEntity.MODE_M1_WAVE, tipPos, look, 1.85, 3.0F, 10.5F, 16.5F, 8);
                 BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(tipPos.x, tipPos.y, tipPos.z));
                 TectonicTerrainDestroyer.carveSeismicCrater(sl, new Vec3(tipPos.x, g.getY() + 1.0, tipPos.z), 3.6, 1.3);
@@ -267,7 +266,7 @@ public final class GuraSkillManager {
     }
 
     // =========================================================================
-    // 2. [Z] KAISHIN — FAN / TRIANGLE CONE REALITY SHATTER (Hinh Canh Quat Mo Rong!)
+    // 2. [Z] KAISHIN — DAP KINH (XUNG KICH 1) -> LAN RONG 1.4-1.7s -> VO KINH -> SONG CANH QUAT!
     // =========================================================================
     private static void startChargeZ(ServerPlayer player, IGuraData data) {
         if (data.getCdZ() > 0 || data.isChargingZ() || data.getKaishinTicks() > 0
@@ -276,7 +275,7 @@ public final class GuraSkillManager {
         data.setZChargeTicks(1);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 2, false, false));
         ServerLevel sl = player.serverLevel();
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 0.52F);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 0.52F);
     }
 
     private static void releaseChargeZ(ServerPlayer player, IGuraData data) {
@@ -285,18 +284,23 @@ public final class GuraSkillManager {
         data.setChargingZ(false);
         data.setZChargeTicks(0);
         data.setCdZ(scaledCooldown(CD_Z));
-        // Tao do tre/nang nhe truoc cu dam (dam tai tick 4 -> follow-through den tick 12)
         data.setKaishinTicks(held >= Z_HOLD_THRESHOLD ? 100 + Math.min(28, held) : 1);
     }
 
     private static void tickKaishin(ServerPlayer player, IGuraData data) {
+        ServerLevel sl = player.serverLevel();
+
+        // 1) Giai doan tu luc [Z] (khong co vong trang xoay; chi hat khi hut nhe quanh tay phai!)
         if (data.isChargingZ()) {
             int ct = data.getZChargeTicks() + 1;
             data.setZChargeTicks(ct);
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4, 2, false, false));
-            ServerLevel sl = player.serverLevel();
-            Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.8)).add(0, -0.22, 0);
-            sl.sendParticles(ParticleTypes.END_ROD, hand.x, hand.y, hand.z, 2, 0.35, 0.35, 0.35, 0.015);
+            Vec3 look = player.getLookAngle();
+            Vec3 rawR = look.cross(new Vec3(0, 1, 0));
+            Vec3 right = rawR.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : rawR.normalize();
+            Vec3 hand = player.getEyePosition().add(right.scale(0.45)).add(0, -0.25, 0);
+            sl.sendParticles(ParticleTypes.CLOUD, hand.x, hand.y, hand.z, 2, 0.25, 0.25, 0.25, 0.01);
+            sl.sendParticles(ParticleTypes.END_ROD, hand.x, hand.y, hand.z, 1, 0.20, 0.20, 0.20, 0.01);
             if (ct == Z_HOLD_THRESHOLD) {
                 sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.2F, 1.15F);
             }
@@ -306,45 +310,76 @@ public final class GuraSkillManager {
             return;
         }
 
+        // 2) Cu dam vao khong gian -> Xung kich 1 + Xuat hien Kinh Nut (lan rong 1.4s..1.7s)
         int kt = data.getKaishinTicks();
-        if (kt <= 0) return;
-        boolean wasOvercharged = kt >= 100;
-        int rawHeld = wasOvercharged ? (kt - 100) : 0;
-        int step = wasOvercharged ? 4 : kt;
+        if (kt > 0) {
+            boolean over = kt >= 100;
+            int rawHeld = over ? (kt - 100) : 0;
+            int step = over ? 4 : kt;
 
-        // Tick 4: Dam bung hinh CANH QUAT / TAM GIAC MO RONG phia truoc!
-        if (step == 4) {
-            ServerLevel sl = player.serverLevel();
-            Vec3 look = player.getLookAngle().normalize();
-            Vec3 punchPos = player.getEyePosition().add(look.scale(2.4));
+            if (step == 4) {
+                Vec3 look = player.getLookAngle().normalize();
+                Vec3 punchPos = player.getEyePosition().add(look.scale(2.5));
+                float ratio = over ? Math.min(1.0F, (rawHeld - Z_HOLD_THRESHOLD) / (float) (Z_MAX_CHARGE - Z_HOLD_THRESHOLD)) : 0.0F;
+                int crackDuration = over ? Z_CRACK_HOLD_TICKS : Z_CRACK_TAP_TICKS;
+                float startSz = over ? (8.5F + ratio * 1.5F) : 7.0F;
+                float endSz = startSz * 1.48F;
 
-            if (!wasOvercharged) {
-                // TAP: Tuong Voronoi 9x9 (Neo 6s) + Song Hinh Canh Quat (2.6b -> 18.0b rong, tam 22b)!
-                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, punchPos.x, punchPos.y, punchPos.z, 1.7F, 12), sl, punchPos, 72.0);
-                SpatialFractureEntity.spawn(sl, player, punchPos, look, 9.0F, 120, true, true);
-                GuraShockwaveEntity.launchFan(sl, player, GuraShockwaveEntity.MODE_KAISHIN_FAN,
-                        punchPos, look, 1.85, 2.6F, 18.0F, 19.0F, 12);
+                // XUNG KICH LAN 1 NGAY KHI DAM VAO KHONG GIAN!
+                hitLine(sl, player, player.getEyePosition(), look, 6.2, 2.8, over ? 9.5F : 7.0F, 0.75, 0.30, 18, false);
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, punchPos.x, punchPos.y - 0.3, punchPos.z, 4.5F, 12), sl, punchPos, 72.0);
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, punchPos.x, punchPos.y, punchPos.z, 1.45F, 10), sl, punchPos, 72.0);
+
+                // Tam kinh nut xuat hien ngay lap tuc (size startSz -> lan rong ra endSz trong 1.4s..1.7s -> VO!)
+                SpatialFractureEntity crack = SpatialFractureEntity.spawn(sl, player, punchPos, look, startSz, crackDuration, true, false);
+                crack.setEndSize(endSz);
+
+                // Hen gio dung luc kinh vo (crackDuration ticks) moi phong Song Hinh Canh Quat!
+                data.setZCrackOrigin(punchPos.x, punchPos.y, punchPos.z, look.x, look.y, look.z);
+                data.setZCrackOvercharged(over);
+                data.setZCrackRatio(ratio);
+                data.setZCrackMaxTicks(crackDuration);
+                data.setZCrackTicks(1);
+
+                data.setKaishinTicks(5);
+                GuraCapabilityEvents.syncToAll(player);
             } else {
-                // HOLD OVERCHARGE: Tuong Voronoi 12x12 (Neo 7s) + Dai Song Canh Quat (3.2b -> 24.5b rong, tam 30b)!
-                float ratio = Math.min(1.0F, (rawHeld - Z_HOLD_THRESHOLD) / (float) (Z_MAX_CHARGE - Z_HOLD_THRESHOLD));
-                float wallSize = 10.5F + ratio * 2.0F;
-                float endW = 20.0F + ratio * 4.5F;
-                float dmg = 23.0F + ratio * 9.0F;
-                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, punchPos.x, punchPos.y, punchPos.z, 2.3F, 15), sl, punchPos, 88.0);
-                SpatialFractureEntity.spawn(sl, player, punchPos, look, wallSize, 140, true, true);
-                GuraShockwaveEntity.launchFan(sl, player, GuraShockwaveEntity.MODE_KAISHIN_FAN,
-                        punchPos, look, 1.95, 3.2F, endW, dmg, 15);
+                int next = step + 1;
+                data.setKaishinTicks(next >= 12 ? 0 : next);
             }
-            data.setKaishinTicks(5);
-            GuraCapabilityEvents.syncToAll(player);
-        } else {
-            int next = step + 1;
-            data.setKaishinTicks(next >= 12 ? 0 : next);
+        }
+
+        // 3) Dem thoi gian kinh lan rong -> DUNG LUC KINH VO TUNG -> PHONG SONG HINH CANH QUAT!
+        int zct = data.getZCrackTicks();
+        if (zct > 0) {
+            zct++;
+            if (zct >= data.getZCrackMaxTicks()) {
+                Vec3 pos = new Vec3(data.getZCrackX(), data.getZCrackY(), data.getZCrackZ());
+                Vec3 dir = new Vec3(data.getZCrackDirX(), data.getZCrackDirY(), data.getZCrackDirZ()).normalize();
+                boolean over = data.isZCrackOvercharged();
+                float ratio = data.getZCrackRatio();
+
+                float startW = over ? 3.2F : 2.6F;
+                float endW = over ? (20.0F + ratio * 5.0F) : 18.5F;
+                float dmg = over ? (21.0F + ratio * 9.0F) : 17.0F;
+                int life = over ? 15 : 12;
+
+                GuraShockwaveEntity.launchFan(sl, player, GuraShockwaveEntity.MODE_KAISHIN_FAN,
+                        pos, dir, over ? 1.95 : 1.85, startW, endW, dmg, life);
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, pos.x, pos.y, pos.z, over ? 2.2F : 1.7F, 14), sl, pos, 88.0);
+                sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.8F, 0.52F);
+                sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 0.48F);
+
+                data.setZCrackTicks(0);
+                GuraCapabilityEvents.syncToAll(player);
+            } else {
+                data.setZCrackTicks(zct);
+            }
         }
     }
 
     // =========================================================================
-    // 3. [X] RESONANCE RUPTURE — Chain Detonate Anchors (+35% Marked) OR 5 Tectonic Stone Slabs
+    // 3. [X] RESONANCE RUPTURE — Chain Detonate Anchors OR 5 Tectonic Stone Slabs
     // =========================================================================
     private static void triggerResonanceRupture(ServerPlayer player, IGuraData data) {
         if (data.getCdX() > 0 || data.getClampPhase() > 0 || data.getMeidoPhase() > 0) return;
@@ -404,7 +439,7 @@ public final class GuraSkillManager {
     }
 
     // =========================================================================
-    // 4. [C] SPATIAL CLAMP — 2 Parallel 8x8 Palms Clap Together -> Fused 13.5x13.5 MEGA-FRACTURE!
+    // 4. [C] SPATIAL CLAMP — 3-STAGE STEPPED CRUSH (5b -> +1.0s Jolt 3b Bigger -> +0.5s Final Slam & Shatter Outro!)
     // =========================================================================
     private static void startSpatialClamp(ServerPlayer player, IGuraData data) {
         if (data.getCdC() > 0 || data.getClampPhase() > 0 || data.getMeidoPhase() > 0) return;
@@ -415,7 +450,7 @@ public final class GuraSkillManager {
         List<LivingEntity> aimed = hitLineFindOnly(sl, player, player.getEyePosition(), look, 20.0, 2.8);
         Vec3 center = aimed.isEmpty() ? aim : aimed.get(0).position().add(0, 1.4, 0);
         BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(center.x, center.y + 1.0, center.z));
-        Vec3 clampPos = new Vec3(center.x, Math.max(g.getY() + 3.6, center.y), center.z);
+        Vec3 clampPos = new Vec3(center.x, Math.max(g.getY() + 3.4, center.y), center.z);
 
         Vec3 horiz = new Vec3(look.x, 0, look.z);
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
@@ -426,16 +461,29 @@ public final class GuraSkillManager {
         data.setClampTicks(0);
         data.setClampCenter(clampPos.x, clampPos.y, clampPos.z, right.x, right.z);
 
-        // Tao DUNG 1 cap tuong 8x8 doi mat song song nhu 2 long ban tay (+-6.5b), ton tai xuyen suot Pha 1 + Pha 2!
-        SpatialFractureEntity leftW = SpatialFractureEntity.spawn(sl, player, clampPos.add(right.scale(-6.5)), right, 8.0F, CLAMP_CLAP_END + 4, false, false);
-        SpatialFractureEntity rightW = SpatialFractureEntity.spawn(sl, player, clampPos.add(right.scale(6.5)), right.scale(-1), 8.0F, CLAMP_CLAP_END + 4, false, false);
+        // --- NAC 1 (Tick 0): 2 tuong kinh 7x7 ep gan nhau cach 5 BLOCK (+-2.5b)! ---
+        SpatialFractureEntity leftW = SpatialFractureEntity.spawn(sl, player, clampPos.add(right.scale(-2.5)), right, 7.0F, CLAMP_STAGE3_TICK + 6, false, false);
+        SpatialFractureEntity rightW = SpatialFractureEntity.spawn(sl, player, clampPos.add(right.scale(2.5)), right.scale(-1), 7.0F, CLAMP_STAGE3_TICK + 6, false, false);
+        leftW.setEndSize(7.6F);
+        rightW.setEndSize(7.6F);
         data.setClampLeftId(leftW.getId());
         data.setClampRightId(rightW.getId());
 
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 22, 3, false, false));
-        AABB slowBox = new AABB(clampPos, clampPos).inflate(7.2, 5.5, 7.2);
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, slowBox, en -> isEnemyTarget(player, en))) {
-            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 5, false, false));
+        // Hit 1 + Choang + VFX rung & no nhe nhu bi nen ep vao trong!
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, clampPos.x, g.getY() + 1.1, clampPos.z, 5.2F, 12), sl, clampPos, 80.0);
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, clampPos.x, clampPos.y, clampPos.z, 1.25F, 12), sl, clampPos, 72.0);
+        sl.playSound(null, clampPos.x, clampPos.y, clampPos.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.5F, 0.72F);
+        sl.playSound(null, clampPos.x, clampPos.y, clampPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.1F, 0.85F);
+        sl.sendParticles(ParticleTypes.CLOUD, clampPos.x, clampPos.y, clampPos.z, 18, 2.2, 1.5, 2.2, 0.05);
+
+        AABB box1 = new AABB(clampPos, clampPos).inflate(4.5, 4.5, 4.5);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box1, en -> isEnemyTarget(player, en))) {
+            applyGuraDamage(sl, player, e, 8.0F, false);
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 34, 6, false, false));
+            e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 34, 1, false, false));
+            Vec3 pull = clampPos.subtract(e.position()).scale(0.45);
+            e.setDeltaMovement(pull.x, 0.08, pull.z);
+            e.hurtMarked = true;
         }
     }
 
@@ -450,87 +498,116 @@ public final class GuraSkillManager {
         Vec3 center = new Vec3(data.getClampX(), data.getClampY(), data.getClampZ());
         Vec3 right = new Vec3(data.getClampRightX(), 0, data.getClampRightZ()).normalize();
 
-        // Pha 1 (0..17t / 0.85s) -> Pha 2: VO TAY -> Di chuyen CHINH 2 TUONG DO lao sap vao giua!
-        if (phase == 1 && t >= CLAMP_WINDUP) {
+        // Giu nen ke dich ben trong khoang giua 2 tuong
+        double curHalf = (phase == 1) ? 3.2 : 2.2;
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(curHalf, 4.5, curHalf),
+                en -> isEnemyTarget(player, en))) {
+            Vec3 pull = center.subtract(e.position()).scale(0.28);
+            e.setDeltaMovement(pull.x, Math.min(0.05, e.getDeltaMovement().y), pull.z);
+            e.hurtMarked = true;
+        }
+
+        // --- NAC 2 (+1.0s / tick 21): VUT GIAT CAI DUNG sat lai cach 3 BLOCK (+-1.5b) & VET NUT BU RA TO HON (9.8b)! ---
+        if (phase == 1 && t >= CLAMP_STAGE2_TICK) {
             data.setClampPhase(2);
-            double clapSpeed = 6.5 / (CLAMP_CLAP_END - CLAMP_WINDUP); // cham nhau dung tam o tick 29!
             Entity lEnt = sl.getEntity(data.getClampLeftId());
             Entity rEnt = sl.getEntity(data.getClampRightId());
             if (lEnt instanceof SpatialFractureEntity lw && lw.isAlive()) {
-                lw.setSyncedVelocity(right.scale(clapSpeed));
+                Vec3 lp = center.add(right.scale(-1.5));
+                lw.setPos(lp.x, lp.y, lp.z);
+                lw.setSize(9.8F);
+                lw.setEndSize(11.0F);
             }
             if (rEnt instanceof SpatialFractureEntity rw && rw.isAlive()) {
-                rw.setSyncedVelocity(right.scale(-clapSpeed));
+                Vec3 rp = center.add(right.scale(1.5));
+                rw.setPos(rp.x, rp.y, rp.z);
+                rw.setSize(9.8F);
+                rw.setEndSize(11.0F);
             }
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.6F, 0.68F);
+
+            // Hit 2 + tieng giat manh + no nen tang 2!
+            BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(center.x, center.y + 1.0, center.z));
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, center.x, g.getY() + 1.15, center.z, 6.8F, 12), sl, center, 96.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 1.75F, 12), sl, center, 80.0);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.2F, 0.58F);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.9F, 0.52F);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.6F, 0.65F);
+            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0.6, 0.6, 0.6, 0.0);
+
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(4.5, 4.5, 4.5),
+                    en -> isEnemyTarget(player, en))) {
+                applyGuraDamage(sl, player, e, 10.5F, true);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 8, false, false));
+            }
             GuraCapabilityEvents.syncToAll(player);
             return;
         }
 
-        if (phase == 2) {
-            AABB box = new AABB(center, center).inflate(7.0, 5.5, 7.0);
-            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> isEnemyTarget(player, en))) {
-                Vec3 pull = center.subtract(e.position()).scale(0.32);
-                e.setDeltaMovement(pull.x, 0.06, pull.z);
+        // --- NAC 3 (+0.5s / tick 31): SAP DUNG NHAU -> NO LON & VO NAT KINH BAN RA OUTRO! ---
+        if (phase == 2 && t >= CLAMP_STAGE3_TICK) {
+            Entity lEnt = sl.getEntity(data.getClampLeftId());
+            Entity rEnt = sl.getEntity(data.getClampRightId());
+            if (lEnt != null) lEnt.discard();
+            if (rEnt != null) rEnt.discard();
+
+            BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(center.x, center.y + 1.0, center.z));
+            Vec3 groundCenter = new Vec3(center.x, g.getY() + 1.0, center.z);
+
+            TectonicTerrainDestroyer.carveSeismicCrater(sl, groundCenter, 7.8, 2.7);
+            GuraVfxEntity.spawn(sl, player, GuraVfxEntity.TYPE_QUAKE_PILLAR, groundCenter, new Vec3(0, 1, 0), 5.5F, 20.0F, 28);
+            // OUTRO VO NAT KINH BAN RA KHAP NOI!
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_VORONOI_SHATTER, center.x, center.y, center.z, 14.5F, 34), sl, center, 144.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, groundCenter.x, groundCenter.y + 0.14, groundCenter.z, 12.0F, 22), sl, groundCenter, 128.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 2.5F, 20), sl, center, 112.0);
+
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.8F, 0.44F);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 2.8F, 0.42F);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.2F, 0.48F);
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.6F, 0.45F);
+            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 3, 1.5, 1.0, 1.5, 0.0);
+
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(7.8, 6.5, 7.8),
+                    en -> isEnemyTarget(player, en))) {
+                applyGuraDamage(sl, player, e, 19.0F, true);
+                GuraCombatEvents.markFractureTarget(sl, e);
+                Vec3 out = e.position().subtract(center);
+                if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
+                e.setDeltaMovement(out.normalize().scale(1.65).add(0, 1.65, 0));
                 e.hurtMarked = true;
             }
 
-            // Pha 3 (tick 29): 2 long ban tay va cham nhau -> HOP NHAT THANH 1 SIEU VET NUT 13.5x13.5 KHONG LO!
-            if (t >= CLAMP_CLAP_END) {
-                Entity lEnt = sl.getEntity(data.getClampLeftId());
-                Entity rEnt = sl.getEntity(data.getClampRightId());
-                if (lEnt != null) lEnt.discard();
-                if (rEnt != null) rEnt.discard();
+            // De lai 1 Sieu Neo 11x11 (5s) sau vu no outro de co the ket hop [X]!
+            SpatialFractureEntity.spawn(sl, player, center, right, 11.0F, 100, true, false);
 
-                BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(center.x, center.y + 1.0, center.z));
-                Vec3 groundCenter = new Vec3(center.x, g.getY() + 1.0, center.z);
-
-                TectonicTerrainDestroyer.carveSeismicCrater(sl, groundCenter, 7.5, 2.6);
-                GuraVfxEntity.spawn(sl, player, GuraVfxEntity.TYPE_QUAKE_PILLAR, groundCenter, new Vec3(0, 1, 0), 5.2F, 19.0F, 28);
-                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_VORONOI_SHATTER, center.x, center.y, center.z, 13.5F, 30), sl, center, 128.0);
-                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, groundCenter.x, groundCenter.y + 0.12, groundCenter.z, 11.0F, 20), sl, groundCenter, 112.0);
-                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 2.3F, 18), sl, center, 96.0);
-
-                sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.6F, 0.45F);
-                sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.0F, 0.50F);
-                sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.46F);
-
-                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(7.5, 6.5, 7.5),
-                        en -> isEnemyTarget(player, en))) {
-                    applyGuraDamage(sl, player, e, 24.5F, true);
-                    GuraCombatEvents.markFractureTarget(sl, e);
-                    e.setDeltaMovement(0, 1.65, 0);
-                    e.hurtMarked = true;
-                }
-
-                // Hop nhat 2 tuong 8x8 -> 1 SIEU NEO VET NUT 13.5x13.5 KHONG LO (ro rang lon hon han 1 vet nut thuong!)
-                SpatialFractureEntity.spawn(sl, player, center, right, 13.5F, 130, true, false);
-
-                data.setClampPhase(0);
-                data.setClampTicks(0);
-                data.setClampLeftId(-1);
-                data.setClampRightId(-1);
-                GuraCapabilityEvents.syncToAll(player);
-            }
+            data.setClampPhase(0);
+            data.setClampTicks(0);
+            data.setClampLeftId(-1);
+            data.setClampRightId(-1);
+            GuraCapabilityEvents.syncToAll(player);
         }
     }
 
     // =========================================================================
-    // 5. [G] MURAKUMOGIRI: HEAVEN-SPLITTING CLASH (0.95s Heavy Wind-up -> 180° Cleave + 2-Pass Haki)
+    // 5. [G] HEAVEN SPLITTER — DAM KINH TRUOC -> LAN RONG 0.9s -> VO KINH -> BUNG HAKI 180° + CHE TROI!
     // =========================================================================
     private static void startHeavenSplitter(ServerPlayer player, IGuraData data) {
         if (data.getCdG() > 0 || data.getMeidoPhase() > 0 || data.getClampPhase() > 0) return;
 
+        ServerLevel sl = player.serverLevel();
+        Vec3 look = player.getLookAngle();
+        Vec3 horiz = new Vec3(look.x, 0, look.z);
+        if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
+        horiz = horiz.normalize();
+
         data.setCdG(scaledCooldown(CD_G));
         data.setMeidoPhase(1);
         data.setMeidoTicks(0);
+        data.setMeidoOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
         if (data.getTsunamiTicks() > 0) {
             data.setTsunamiHakiEmpowered(true);
         }
 
-        ServerLevel sl = player.serverLevel();
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.2F, 0.52F);
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.5F, 0.55F);
     }
 
     private static void tickHeavenSplitter(ServerPlayer player, IGuraData data) {
@@ -540,48 +617,49 @@ public final class GuraSkillManager {
         ServerLevel sl = player.serverLevel();
         int t = data.getMeidoTicks() + 1;
         data.setMeidoTicks(t);
+        Vec3 horiz = new Vec3(data.getMeidoDirX(), 0, data.getMeidoDirZ()).normalize();
 
+        // Pha 1 (0..9t / 0.45s): Vung cao Murakumogiri -> Tick 9: DAM VO KINH KHONG GIAN TRUOC!
         if (phase == 1) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4, 4, false, false));
-            if (t >= MEIDO_WINDUP) {
+            if (t >= MEIDO_STRIKE_GLASS_TICK) {
                 data.setMeidoPhase(2);
-                Vec3 look = player.getLookAngle();
-                Vec3 horiz = new Vec3(look.x, 0, look.z);
-                if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
-                horiz = horiz.normalize();
-                Vec3 right = horiz.cross(new Vec3(0, 1, 0)).normalize();
+                Vec3 crackPos = player.getEyePosition().add(horiz.scale(3.4));
+                data.setMeidoOrigin(crackPos.x, crackPos.y, crackPos.z, horiz.x, horiz.z);
 
-                GuraVfxEntity.spawn(sl, player, GuraVfxEntity.TYPE_SKY_SLASH,
-                        player.position().add(horiz.scale(14.0)).add(0, 28.0, 0), horiz, 44.0F, 3.8F, 54);
+                // Tam kinh nut 8.5 -> 13.0 lan rong trong dung 18 ticks (0.9s) roi VO!
+                SpatialFractureEntity crack = SpatialFractureEntity.spawn(sl, player, crackPos, horiz, 8.5F, MEIDO_SHATTER_TICK - MEIDO_STRIKE_GLASS_TICK, false, false);
+                crack.setEndSize(13.0F);
 
-                for (int k = -1; k <= 1; k++) {
-                    Vec3 arcDir = horiz.add(right.scale(k * 0.65)).normalize();
-                    Vec3 p = player.getEyePosition().add(arcDir.scale(5.4));
-                    SpatialFractureEntity.spawn(sl, player, p, arcDir, 7.0F, 42, false, false);
-                    TectonicTerrainDestroyer.carveSeismicTrench(sl, player.position().add(arcDir.scale(2.0)), arcDir, 15.0, 2.4, 2.0);
-                }
-
-                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 2.4F, 0.42F);
-                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.0F, 0.68F);
+                // Hit 1 lam khung ke dich truoc mat
+                hitLine(sl, player, player.getEyePosition(), horiz, 7.0, 3.0, 7.0F, 0.4, 0.15, 20, false);
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, crackPos.x, crackPos.y, crackPos.z, 1.2F, 10), sl, crackPos, 64.0);
                 GuraCapabilityEvents.syncToAll(player);
             }
             return;
         }
 
-        if (phase == 2 && t >= MEIDO_IMPACT) {
-            Vec3 look = player.getLookAngle();
-            Vec3 horiz = new Vec3(look.x, 0, look.z);
-            if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
-            horiz = horiz.normalize();
-
-            Vec3 impact = player.position().add(horiz.scale(7.5));
+        // Pha 2 (9..27t / 0.90s): Kinh nut lan rong + set Haki lach tach -> Tick 27: KINH VO -> BUNG CHIEU HAKI 180°!
+        if (phase == 2 && t >= MEIDO_SHATTER_TICK) {
+            Vec3 crackOrigin = new Vec3(data.getMeidoX(), data.getMeidoY(), data.getMeidoZ());
+            Vec3 right = horiz.cross(new Vec3(0, 1, 0)).normalize();
+            Vec3 impact = crackOrigin.add(horiz.scale(4.5));
             BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(impact.x, impact.y + 3.0, impact.z));
             Vec3 center = new Vec3(impact.x, g.getY() + 1.0, impact.z);
+
+            // Che doi may troi + 3 ranh dut gay + Haki Ba Vuong 2-Pass!
+            GuraVfxEntity.spawn(sl, player, GuraVfxEntity.TYPE_SKY_SLASH,
+                    player.position().add(horiz.scale(14.0)).add(0, 28.0, 0), horiz, 44.0F, 3.8F, 54);
+            for (int k = -1; k <= 1; k++) {
+                Vec3 arcDir = horiz.add(right.scale(k * 0.65)).normalize();
+                TectonicTerrainDestroyer.carveSeismicTrench(sl, player.position().add(arcDir.scale(2.0)), arcDir, 15.0, 2.4, 2.0);
+            }
 
             VolcanicTerrainDestroyer.clearFoliageInRadius(sl, center, 18.0);
             TectonicTerrainDestroyer.carveSeismicCrater(sl, center, 8.2, 2.6);
             MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CONQUEROR_HAKI, center.x, center.y + 1.2, center.z, 18.5F, 34), sl, center, 150.0);
 
+            sl.playSound(null, center.x, center.y, center.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 2.4F, 0.42F);
             sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.8F, 0.46F);
             sl.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.5F, 0.55F);
             sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.46F);
@@ -594,7 +672,7 @@ public final class GuraSkillManager {
 
                 boolean inFrontArc = dist < 4.5 || new Vec3(toE.x, 0, toE.z).normalize().dot(horiz) >= -0.05;
                 if (inFrontArc) {
-                    applyGuraDamage(sl, player, e, 27.0F, true);
+                    applyGuraDamage(sl, player, e, 26.5F, true);
                     Vec3 out = toE.lengthSqr() < 0.05 ? horiz : toE.normalize();
                     e.setDeltaMovement(out.scale(2.15).add(0, 0.95, 0));
                     e.hurtMarked = true;
@@ -614,7 +692,8 @@ public final class GuraSkillManager {
     }
 
     // =========================================================================
-    // 6. [V] SEAQUAKE: TWIN ABYSSAL TSUNAMIS (Rock-Solid Waves, Heavy 1.0s Wind-up!)
+    // 6. [V] TWIN ABYSSAL TSUNAMIS:
+    //    1.0s Gong -> Dam 2 ben -> 0.75s Kinh 2 ben lan rong & VO DUNG -> SONG THAN TRAN -> VA CHAM NO!
     // =========================================================================
     private static void startTwinTsunamis(ServerPlayer player, IGuraData data) {
         if (data.getCdV() > 0 || data.getTsunamiTicks() > 0 || data.getClampPhase() > 0) return;
@@ -633,8 +712,8 @@ public final class GuraSkillManager {
         data.setTsunamiTicks(1);
         data.setTsunamiOrigin(targetAhead.x, g.getY() + 1.0, targetAhead.z, right.x, right.z);
 
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 22, 4, false, false));
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.9F, 0.58F);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 24, 4, false, false));
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.0F, 0.56F);
     }
 
     private static void tickTwinTsunamis(ServerPlayer player, IGuraData data) {
@@ -647,24 +726,32 @@ public final class GuraSkillManager {
         Vec3 center = new Vec3(data.getTsunamiX(), data.getTsunamiY(), data.getTsunamiZ());
         Vec3 right = new Vec3(data.getTsunamiRightX(), 0, data.getTsunamiRightZ()).normalize();
 
-        if (t == 11) {
-            Vec3 leftHandCrack = player.getEyePosition().add(right.scale(-4.2));
-            Vec3 rightHandCrack = player.getEyePosition().add(right.scale(4.2));
-            SpatialFractureEntity.spawn(sl, player, leftHandCrack, right.scale(-1), 10.5F, 48, false, true);
-            SpatialFractureEntity.spawn(sl, player, rightHandCrack, right, 10.5F, 48, false, true);
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 1.85F, 16), sl, player.position(), 96.0);
-        } else if (t == 18) {
+        // Tick 20 (1.0s): Dam bung 2 ben -> 2 Tam Kinh 9.0 -> 14.0 lan rong trong dung 0.75s (15 ticks)!
+        if (t == TSUNAMI_PUNCH_TICK) {
+            Vec3 leftWall = player.getEyePosition().add(right.scale(-4.2));
+            Vec3 rightWall = player.getEyePosition().add(right.scale(4.2));
+            SpatialFractureEntity lf = SpatialFractureEntity.spawn(sl, player, leftWall, right.scale(-1), 9.0F, TSUNAMI_RELEASE_TICK - TSUNAMI_PUNCH_TICK, false, false);
+            SpatialFractureEntity rf = SpatialFractureEntity.spawn(sl, player, rightWall, right, 9.0F, TSUNAMI_RELEASE_TICK - TSUNAMI_PUNCH_TICK, false, false);
+            lf.setEndSize(14.0F);
+            rf.setEndSize(14.0F);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 1.6F, 14), sl, player.position(), 96.0);
+        } else if (t == TSUNAMI_RELEASE_TICK) {
+            // Tick 35 (1.75s): 2 Tam kinh VO TUNG CAI DUNG -> LUC NAY SONG THAN MOI TRAN RA!
             Vec3 leftPos = center.add(right.scale(-20.0));
             Vec3 rightPos = center.add(right.scale(20.0));
             BlockPos lg = MaguSkillManager.findGround(sl, BlockPos.containing(leftPos.x, leftPos.y + 6.0, leftPos.z));
             BlockPos rg = MaguSkillManager.findGround(sl, BlockPos.containing(rightPos.x, rightPos.y + 6.0, rightPos.z));
 
-            int travelTicks = 64;
-            double speed = 20.0 / travelTicks;
-            GuraVfxEntity.spawnTsunamiWave(sl, player, new Vec3(leftPos.x, lg.getY() + 1.0, leftPos.z), right, 20.0F, 14.5F, travelTicks, speed);
-            GuraVfxEntity.spawnTsunamiWave(sl, player, new Vec3(rightPos.x, rg.getY() + 1.0, rightPos.z), right.scale(-1), 20.0F, 14.5F, travelTicks, speed);
+            double speed = 20.0 / TSUNAMI_TRAVEL_TICKS;
+            GuraVfxEntity.spawnTsunamiWave(sl, player, new Vec3(leftPos.x, lg.getY() + 1.0, leftPos.z), right, 20.0F, 14.5F, TSUNAMI_TRAVEL_TICKS, speed);
+            GuraVfxEntity.spawnTsunamiWave(sl, player, new Vec3(rightPos.x, rg.getY() + 1.0, rightPos.z), right.scale(-1), 20.0F, 14.5F, TSUNAMI_TRAVEL_TICKS, speed);
+
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 2.0F, 16), sl, center, 112.0);
+            sl.playSound(null, center.x, center.y + 5.0, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.2F, 0.50F);
+            sl.playSound(null, center.x, center.y + 5.0, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.48F);
             sl.playSound(null, center.x, center.y + 5.0, center.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 3.0F, 0.44F);
-        } else if (t == 82) {
+        } else if (t == TSUNAMI_COLLIDE_TICK) {
+            // Tick 99 (4.95s): 2 CON SONG THAN VA CHAM NHAU -> PHAT NO THEM 1 CAI CUC LON!
             BlockPos cg = MaguSkillManager.findGround(sl, BlockPos.containing(center.x, center.y + 5.0, center.z));
             Vec3 exactCenter = new Vec3(center.x, cg.getY() + 1.0, center.z);
 
@@ -675,14 +762,15 @@ public final class GuraSkillManager {
                 sl.playSound(null, exactCenter.x, exactCenter.y + 5.0, exactCenter.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.8F, 0.55F);
             }
 
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_WATER_COLLISION, exactCenter.x, exactCenter.y, exactCenter.z, 13.5F, 28), sl, exactCenter, 160.0);
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, exactCenter.x, exactCenter.y + 0.2, exactCenter.z, 16.5F, 24), sl, exactCenter, 144.0);
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, exactCenter.x, exactCenter.y, exactCenter.z, 2.5F, 22), sl, exactCenter, 128.0);
-            GuraVfxEntity.spawn(sl, player, GuraVfxEntity.TYPE_QUAKE_PILLAR, exactCenter, new Vec3(0, 1, 0), 6.8F, 22.0F, 28);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_WATER_COLLISION, exactCenter.x, exactCenter.y, exactCenter.z, 14.0F, 30), sl, exactCenter, 160.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, exactCenter.x, exactCenter.y + 0.2, exactCenter.z, 17.0F, 24), sl, exactCenter, 144.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, exactCenter.x, exactCenter.y, exactCenter.z, 2.6F, 22), sl, exactCenter, 128.0);
+            GuraVfxEntity.spawn(sl, player, GuraVfxEntity.TYPE_QUAKE_PILLAR, exactCenter, new Vec3(0, 1, 0), 7.0F, 22.0F, 28);
 
-            sl.playSound(null, exactCenter.x, exactCenter.y + 5.0, exactCenter.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.0F, 0.45F);
+            sl.playSound(null, exactCenter.x, exactCenter.y + 5.0, exactCenter.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.2F, 0.44F);
             sl.playSound(null, exactCenter.x, exactCenter.y + 5.0, exactCenter.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 3.2F, 0.40F);
-            sl.sendParticles(ParticleTypes.SPLASH, exactCenter.x, exactCenter.y + 6.0, exactCenter.z, 150, 6.0, 7.0, 6.0, 0.48);
+            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, exactCenter.x, exactCenter.y + 3.0, exactCenter.z, 4, 3.0, 2.0, 3.0, 0.0);
+            sl.sendParticles(ParticleTypes.SPLASH, exactCenter.x, exactCenter.y + 6.0, exactCenter.z, 160, 6.0, 7.0, 6.0, 0.48);
             sl.sendParticles(ParticleTypes.CLOUD, exactCenter.x, exactCenter.y + 7.0, exactCenter.z, 100, 6.0, 5.5, 6.0, 0.20);
 
             TectonicTerrainDestroyer.carveSeismicCrater(sl, exactCenter, hakiStorm ? 11.5 : 9.0, hakiStorm ? 3.2 : 2.4);
@@ -700,7 +788,7 @@ public final class GuraSkillManager {
     }
 
     // =========================================================================
-    // 7. [R] SHIMA YURASHI — SLOW, HEAVY YONKO ULTIMATE -> 360° DEEP SPHERICAL METEOR CRATER!
+    // 7. [R] SHIMA YURASHI — SLOW HEAVY ULTIMATE -> 360° DEEP METEOR CRATER (R=22, D=13)
     // =========================================================================
     private static void startShimaYurashi(ServerPlayer player, IGuraData data) {
         if (data.getCdR() > 0 || data.getShimaPhase() > 0) return;
@@ -740,7 +828,6 @@ public final class GuraSkillManager {
         player.fallDistance = 0;
         data.setFallImmuneTicks(180);
 
-        // --- PHA 1 (1..24t / 1.2s): 0.4s ha trong tam rung dat -> 0.8s nhay vot len +18 block! ---
         if (phase == 1) {
             if (t <= SHIMA_CROUCH_TICKS) {
                 player.setDeltaMovement(Vec3.ZERO);
@@ -782,7 +869,6 @@ public final class GuraSkillManager {
             return;
         }
 
-        // --- PHA 2 (25..60t / 1.8s): GONG ULTIMATE CHAM RAI & DAY UY LUC TREN DINH +18B! ---
         if (phase == 2) {
             player.setNoGravity(true);
             player.setDeltaMovement(Vec3.ZERO);
@@ -804,10 +890,9 @@ public final class GuraSkillManager {
             return;
         }
 
-        // --- PHA 3 (61..74t / 0.7s): LAO CAM SAO BANG THIEN THACH TU +18B XUONG TAM! ---
         if (phase == 3) {
             double p = Math.min(1.0, (t - SHIMA_CHARGE_TICKS) / (double) (SHIMA_SLAM_TICKS - SHIMA_CHARGE_TICKS));
-            double curY = apexY - (p * p * p) * 18.0; // Gia toc tang manh cuc suong!
+            double curY = apexY - (p * p * p) * 18.0;
             player.setNoGravity(true);
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(center.x, Math.max(center.y, curY), center.z);
@@ -815,7 +900,6 @@ public final class GuraSkillManager {
             sl.sendParticles(ParticleTypes.END_ROD, center.x, curY + 0.8, center.z, 10, 0.8, 1.0, 0.8, 0.08);
 
             if (t >= SHIMA_SLAM_TICKS) {
-                // --- PHA 4 (CHAM DAT): HO CAU LOM 360 DO (R=22, D=13) + AOE HINH TRON DUONG KINH 48B + HAKI! ---
                 data.setShimaPhase(4);
                 player.setNoGravity(false);
 
@@ -847,7 +931,6 @@ public final class GuraSkillManager {
                     MaguFakeDebrisEntity.spawnDebris(sl, dp, dv, bSt, 0.95F + sl.random.nextFloat() * 0.55F, 64);
                 }
 
-                // No dame AOE HINH TRON 360 DO ban kinh 24 block (duong kinh 48 block!)
                 double aoeRadius = 24.0;
                 AABB box = new AABB(center, center).inflate(aoeRadius, 24.0, aoeRadius);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> isEnemyTarget(player, en))) {
@@ -875,41 +958,16 @@ public final class GuraSkillManager {
     }
 
     // =========================================================================
-    // 8. [F] SOVEREIGN'S LEAP — DIA CHAN TUNG HOANH (2 NHIP STATE MACHINE, ZERO setNoGravity!)
-    //    IDLE -> STOMP_WINDUP (16t) -> RECAST_READY (100t) -> HOVER_AIM (56t) -> SLAM_DIVE (35t)
+    // 8. [F] SOVEREIGN'S LEAP — BAM 1 LAN DAM CHAN + NHAY CAO LIEN -> ROI LONG NGAM 30B -> LAO XUYEN TANG KINH!
+    //    (ZERO setNoGravity! Tuyet doi khong ket bay!)
     // =========================================================================
-    private static void handleSovereignLeapInput(ServerPlayer player, IGuraData data) {
-        int state = data.getFState();
-        if (state == IGuraData.F_IDLE) {
-            // NHIP 1: Dam Chan Dia Chan (chi kich hoat khi dang dung tren mat dat va het cooldown)
-            if (data.getCdF() > 0 || !player.onGround()) return;
-            data.setFState(IGuraData.F_STOMP_WINDUP);
-            data.setFStateTicks(0);
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, F_STOMP_TICKS + 2, 4, false, false));
-            ServerLevel sl = player.serverLevel();
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.3F, 0.62F);
-        } else if (state == IGuraData.F_RECAST_READY) {
-            // NHIP 2: Bat nhay thang dung len cao ~10 block -> roi nhe nhu cong long & ngam 30 block!
-            if (player.getAbilities().flying) {
-                player.getAbilities().flying = false;
-                player.onUpdateAbilities();
-            }
-            player.setOnGround(false);
-            player.fallDistance = 0;
-            data.setFState(IGuraData.F_HOVER_AIM);
-            data.setFStateTicks(0);
-            data.setFallImmuneTicks(140);
-
-            ServerLevel sl = player.serverLevel();
-            Vec3 feet = player.position();
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, feet.x, feet.y + 0.08, feet.z, 4.2F, 12), sl, feet, 64.0);
-            sl.sendParticles(ParticleTypes.CLOUD, feet.x, feet.y + 0.1, feet.z, 18, 0.7, 0.1, 0.7, 0.10);
-            sl.playSound(null, feet.x, feet.y, feet.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.5F, 0.85F);
-
-            player.setDeltaMovement(0.0, 1.35, 0.0);
-            player.hurtMarked = true;
-            MaguNetwork.sendToPlayer(new GuraEffectS2C(GuraEffectS2C.FX_PLAYER_IMPULSE, 0.0, 1.35, 0.0, 1.0F, 1), player);
-        }
+    private static void startSovereignLeap(ServerPlayer player, IGuraData data) {
+        if (data.getFState() != IGuraData.F_IDLE || data.getCdF() > 0 || !player.onGround()) return;
+        data.setFState(IGuraData.F_STOMP_WINDUP);
+        data.setFStateTicks(0);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, F_STOMP_TICKS + 2, 4, false, false));
+        ServerLevel sl = player.serverLevel();
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.3F, 0.62F);
     }
 
     private static void launchSovereignDive(ServerPlayer player, IGuraData data) {
@@ -918,20 +976,22 @@ public final class GuraSkillManager {
         data.setFTarget(target.x, target.y, target.z);
         data.setFState(IGuraData.F_SLAM_DIVE);
         data.setFStateTicks(0);
-        data.setFallImmuneTicks(100);
+        data.setFallImmuneTicks(110);
         player.fallDistance = 0;
 
         Vec3 dir = target.subtract(player.position());
         Vec3 norm = dir.lengthSqr() < 1e-4 ? new Vec3(0, -1, 0) : dir.normalize();
 
-        // Ngay sau ban chan tren khong no bung 1 Tam Vet Nut Voronoi 5x5 + tieng kinh vo danh!
-        Vec3 kickPos = player.position().subtract(norm.scale(1.2));
-        SpatialFractureEntity.spawn(sl, player, kickPos, norm, 5.0F, 36, false, false);
-        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, kickPos.x, kickPos.y, kickPos.z, 3.8F, 10), sl, kickPos, 64.0);
+        // Tang kinh dau tien vo ngay sau got chan khi dap khong!
+        Vec3 kickPos = player.position().subtract(norm.scale(1.0));
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_PIERCE_GLASS_WALL, kickPos.x, kickPos.y, kickPos.z,
+                kickPos.x + norm.x, kickPos.y + norm.y, kickPos.z + norm.z, 5.2F, 10, 0.0F), sl, kickPos, 96.0);
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_VORONOI_SHATTER, kickPos.x, kickPos.y, kickPos.z, 5.2F, 18), sl, kickPos, 96.0);
+        sl.playSound(null, kickPos.x, kickPos.y, kickPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 2.0F, 0.72F);
+        sl.playSound(null, kickPos.x, kickPos.y, kickPos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.8F, 0.85F);
         sl.playSound(null, kickPos.x, kickPos.y, kickPos.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.8F, 0.52F);
 
-        double spd = 1.75;
-        Vec3 vel = norm.scale(spd);
+        Vec3 vel = norm.scale(1.85);
         player.setDeltaMovement(vel);
         player.hurtMarked = true;
         MaguNetwork.sendToPlayer(new GuraEffectS2C(GuraEffectS2C.FX_PLAYER_IMPULSE, vel.x, vel.y, vel.z, 1.0F, 1), player);
@@ -945,39 +1005,24 @@ public final class GuraSkillManager {
         int t = data.getFStateTicks() + 1;
         data.setFStateTicks(t);
 
-        // --- STATE 1: STOMP_WINDUP (0..16 ticks / 0.8s) ---
+        // --- STATE 1: STOMP_WINDUP (0..9t / 0.45s) -> DAM NO + NHAY CAO LIEN! ---
         if (state == IGuraData.F_STOMP_WINDUP) {
-            if (t % 5 == 0) {
-                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 0.45F, 5), sl, player.position(), 24.0);
-            }
             if (t >= F_STOMP_TICKS) {
-                executeSovereignStomp(sl, player, data);
+                executeStompAndImmediateLeap(sl, player, data);
             }
             return;
         }
 
-        // --- STATE 2: RECAST_READY (0..100 ticks / 5.0s cua so bam lan 2) ---
-        if (state == IGuraData.F_RECAST_READY) {
-            if (t >= F_RECAST_TICKS) {
-                data.setFState(IGuraData.F_IDLE);
-                data.setFStateTicks(0);
-                data.setCdF(scaledCooldown(CD_F));
-                GuraCapabilityEvents.syncToAll(player);
-            }
-            return;
-        }
-
-        // --- STATE 3: HOVER_AIM (0..56 ticks / 2.8s — KHONG DUNG setNoGravity! Roi nhe nhu cong long!) ---
+        // --- STATE 2: HOVER_AIM (0..56t / 2.8s — Roi nhe cong long, KHONG tat trong luc!) ---
         if (state == IGuraData.F_HOVER_AIM) {
             player.fallDistance = 0;
             data.setFallImmuneTicks(60);
 
             if (t >= 8) {
-                // Giữ trọng lực vanilla hoạt động bình thường, chỉ kìm tốc độ rơi cực chậm (-0.045) & giảm trượt ngang!
                 Vec3 vel = player.getDeltaMovement();
                 double vx = vel.x * 0.65;
                 double vy = Math.max(vel.y, -0.045);
-                if (vy > 0.12) vy *= 0.65; // ham da len em ai khi len toi dinh ~10 block!
+                if (vy > 0.12) vy *= 0.62;
                 double vz = vel.z * 0.65;
                 player.setDeltaMovement(vx, vy, vz);
                 player.hurtMarked = true;
@@ -985,8 +1030,7 @@ public final class GuraSkillManager {
             }
 
             if (t == F_HOVER_MIN_LAUNCH) {
-                // Am bao nhe da co the phong som (1.75s)!
-                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 1.35F);
+                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.4F, 1.38F);
             }
 
             if (t >= F_HOVER_MAX_TICKS) {
@@ -996,7 +1040,7 @@ public final class GuraSkillManager {
             return;
         }
 
-        // --- STATE 4: SLAM_DIVE (0..35 ticks / 1.75s — Lao co kiem soat 1.75 b/t bam dich 30 block!) ---
+        // --- STATE 3: SLAM_DIVE (Lao 1.85 b/t & XUYEN VO LIEN TIEP 3-4 TANG KINH KHONG GIAN!) ---
         if (state == IGuraData.F_SLAM_DIVE) {
             player.fallDistance = 0;
             data.setFallImmuneTicks(60);
@@ -1011,32 +1055,44 @@ public final class GuraSkillManager {
                 return;
             }
 
-            // Dieu huong nhe bam sat muc tieu (1.75 b/t -> tuyet doi khong moved too quickly!)
-            Vec3 steered = toTarget.normalize().scale(1.75);
+            Vec3 norm = toTarget.normalize();
+            Vec3 steered = norm.scale(1.85);
             player.setDeltaMovement(steered);
             player.hurtMarked = true;
             MaguNetwork.sendToPlayer(new GuraEffectS2C(GuraEffectS2C.FX_PLAYER_IMPULSE, steered.x, steered.y, steered.z, 1.0F, 1), player);
 
-            sl.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.6, player.getZ(), 5, 0.35, 0.35, 0.35, 0.04);
-            sl.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.5, player.getZ(), 4, 0.3, 0.3, 0.3, 0.03);
+            // XUYEN QUA CAC TANG KINH KHONG GIAN TREN DUONG DAP XUONG (Vo ngay lap tuc — khong cho nut tu tu!)
+            if (dist > 3.5 && (t == 3 || t == 7 || t == 11 || t == 15)) {
+                Vec3 wallPos = player.position().add(norm.scale(1.4)).add(0, 0.8, 0);
+                MaguNetwork.sendNear(
+                        new GuraEffectS2C(GuraEffectS2C.FX_PIERCE_GLASS_WALL, wallPos.x, wallPos.y, wallPos.z,
+                                wallPos.x + norm.x, wallPos.y + norm.y, wallPos.z + norm.z, 4.8F, 10, 0.0F),
+                        sl, wallPos, 96.0
+                );
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_VORONOI_SHATTER, wallPos.x, wallPos.y, wallPos.z, 5.0F, 18), sl, wallPos, 96.0);
+                sl.playSound(null, wallPos.x, wallPos.y, wallPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.9F, 0.85F + (t * 0.025F));
+                sl.playSound(null, wallPos.x, wallPos.y, wallPos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.7F, 0.95F + (t * 0.025F));
+                sl.sendParticles(ParticleTypes.END_ROD, wallPos.x, wallPos.y, wallPos.z, 10, 0.8, 0.8, 0.8, 0.14);
+            }
+
+            sl.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.7, player.getZ(), 4, 0.30, 0.30, 0.30, 0.03);
+            sl.sendParticles(ParticleTypes.CRIT, player.getX(), player.getY() + 0.6, player.getZ(), 5, 0.45, 0.45, 0.45, 0.12);
         }
     }
 
-    private static void executeSovereignStomp(ServerLevel sl, ServerPlayer player, IGuraData data) {
+    private static void executeStompAndImmediateLeap(ServerLevel sl, ServerPlayer player, IGuraData data) {
         Vec3 pos = player.position();
         VolcanicTerrainDestroyer.clearFoliageInRadius(sl, pos, 14.0);
         if (MaguConfig.isMapDestructionEnabled()) {
             TectonicTerrainDestroyer.carveSeismicCrater(sl, pos, 12.0, 1.2);
         }
 
-        // Vong song chan dong sat dat 14b (KHONG hinh ngoi sao!) + am thanh nen tram
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, pos.x, pos.y + 0.12, pos.z, 14.0F, 18), sl, pos, 112.0);
-        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, pos.x, pos.y, pos.z, 1.4F, 12), sl, pos, 64.0);
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, pos.x, pos.y, pos.z, 1.5F, 12), sl, pos, 64.0);
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.8F, 0.60F);
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 0.55F);
-        sl.sendParticles(ParticleTypes.CLOUD, pos.x, pos.y + 0.25, pos.z, 40, 4.5, 0.3, 4.5, 0.14);
+        sl.sendParticles(ParticleTypes.CLOUD, pos.x, pos.y + 0.25, pos.z, 42, 4.5, 0.3, 4.5, 0.14);
 
-        // Quet ban kinh 14 block: Phan tach PvE (Choang nang 2.2s) vs PvP (Rung man hinh cuc manh 1.8s)!
         AABB aoe = new AABB(pos, pos).inflate(14.0, 5.0, 14.0);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, en -> isEnemyTarget(player, en))) {
             if (Math.hypot(e.getX() - pos.x, e.getZ() - pos.z) > 14.0) continue;
@@ -1046,19 +1102,28 @@ public final class GuraSkillManager {
             e.hurtMarked = true;
 
             if (e instanceof ServerPlayer otherPlayer) {
-                // PvP: KHONG khoa cung; gui Rung Lac Man Hinh Du Doi 1.8 giay (36 ticks)!
                 MaguNetwork.sendToPlayer(new GuraEffectS2C(GuraEffectS2C.FX_EXTREME_SHAKE, pos.x, pos.y, pos.z, 3.2F, 36), otherPlayer);
             } else {
-                // PvE (NPC/Mob): Choang nang 2.2 giay (44 ticks) — Slowness 5 + Weakness 2 + Mining Fatigue 3!
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 44, 4, false, true));
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 44, 1, false, true));
                 e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 44, 2, false, true));
             }
         }
 
-        // Mo cua so RECAST_READY 5.0 giay (100 ticks)
-        data.setFState(IGuraData.F_RECAST_READY);
+        // NGAY KHI DAM NO -> NHAY VOT LEN CAO LIEN (~11 block) & CHUYEN THANG SANG HOVER_AIM!
+        if (player.getAbilities().flying) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        }
+        player.setOnGround(false);
+        player.fallDistance = 0;
+        data.setFState(IGuraData.F_HOVER_AIM);
         data.setFStateTicks(0);
+        data.setFallImmuneTicks(160);
+
+        player.setDeltaMovement(0.0, 1.42, 0.0);
+        player.hurtMarked = true;
+        MaguNetwork.sendToPlayer(new GuraEffectS2C(GuraEffectS2C.FX_PLAYER_IMPULSE, 0.0, 1.42, 0.0, 1.0F, 1), player);
         GuraCapabilityEvents.syncToAll(player);
     }
 
@@ -1073,7 +1138,6 @@ public final class GuraSkillManager {
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
 
-        // 1. Don 100% co/hoa + duc ho chan dong lom chom + 14 manh da gia 3D
         TectonicTerrainDestroyer.carveSeismicCrater(sl, ground, 7.2, 2.5);
         for (int i = 0; i < 14; i++) {
             double a = (Math.PI * 2.0 * i) / 14.0;
@@ -1082,7 +1146,6 @@ public final class GuraSkillManager {
             MaguFakeDebrisEntity.spawnDebris(sl, ground.add(Math.cos(a) * 1.5, 0.4, Math.sin(a) * 1.5), dv, bs, 0.82F, 48);
         }
 
-        // 2. No Vom Vet Nut Voronoi 8x8 + 2 vong song tron 12b (KHONG hinh ngoi sao!) + Neo 5x5 (5s)
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_VORONOI_SHATTER, ground.x, ground.y + 1.4, ground.z, 9.5F, 28), sl, ground, 128.0);
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, ground.x, ground.y + 0.14, ground.z, 12.0F, 20), sl, ground, 112.0);
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, ground.x, ground.y + 0.28, ground.z, 8.5F, 15), sl, ground, 112.0);
@@ -1094,7 +1157,6 @@ public final class GuraSkillManager {
         sl.playSound(null, ground.x, ground.y, ground.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.4F, 0.52F);
         sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, ground.x, ground.y + 0.8, ground.z, 3, 1.8, 0.8, 1.8, 0.0);
 
-        // 3. Sat thuong AoE: tam 5b = 100% (22.0), ria 5..12b = 70% (15.4) + PvP rung man hinh manh!
         AABB aoe = new AABB(ground, ground).inflate(12.2, 7.0, 12.2);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, en -> isEnemyTarget(player, en))) {
             double hDist = Math.hypot(e.getX() - ground.x, e.getZ() - ground.z);
@@ -1162,7 +1224,7 @@ public final class GuraSkillManager {
             tickShimaYurashi(player, data);
             tickSovereignLeap(player, data);
 
-            boolean activelyCasting = data.isChargingZ() || data.getKaishinTicks() > 0
+            boolean activelyCasting = data.isChargingZ() || data.getKaishinTicks() > 0 || data.getZCrackTicks() > 0
                     || data.getClampPhase() > 0 || data.getMeidoPhase() > 0
                     || data.getTsunamiTicks() > 0 || data.getShimaPhase() > 0
                     || data.getFState() != IGuraData.F_IDLE;

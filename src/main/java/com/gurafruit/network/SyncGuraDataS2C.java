@@ -18,7 +18,7 @@ public class SyncGuraDataS2C {
     public final int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF;
     public final int m1Combo, m1AnimTicks;
     public final boolean chargingZ;
-    public final int zChargeTicks, kaishinTicks;
+    public final int zChargeTicks, kaishinTicks, zCrackTicks, zCrackMaxTicks;
     public final int ruptureAnimMode, ruptureAnimTicks;
     public final int clampPhase, clampTicks;
     public final int meidoPhase, meidoTicks;
@@ -43,6 +43,8 @@ public class SyncGuraDataS2C {
         this.chargingZ = d.isChargingZ();
         this.zChargeTicks = d.getZChargeTicks();
         this.kaishinTicks = d.getKaishinTicks();
+        this.zCrackTicks = d.getZCrackTicks();
+        this.zCrackMaxTicks = d.getZCrackMaxTicks();
         this.ruptureAnimMode = d.getRuptureAnimMode();
         this.ruptureAnimTicks = d.getRuptureAnimTicks();
         this.clampPhase = d.getClampPhase();
@@ -74,6 +76,8 @@ public class SyncGuraDataS2C {
         this.chargingZ = buf.readBoolean();
         this.zChargeTicks = buf.readVarInt();
         this.kaishinTicks = buf.readVarInt();
+        this.zCrackTicks = buf.readVarInt();
+        this.zCrackMaxTicks = buf.readVarInt();
         this.ruptureAnimMode = buf.readVarInt();
         this.ruptureAnimTicks = buf.readVarInt();
         this.clampPhase = buf.readVarInt();
@@ -105,6 +109,8 @@ public class SyncGuraDataS2C {
         buf.writeBoolean(m.chargingZ);
         buf.writeVarInt(m.zChargeTicks);
         buf.writeVarInt(m.kaishinTicks);
+        buf.writeVarInt(m.zCrackTicks);
+        buf.writeVarInt(m.zCrackMaxTicks);
         buf.writeVarInt(m.ruptureAnimMode);
         buf.writeVarInt(m.ruptureAnimTicks);
         buf.writeVarInt(m.clampPhase);

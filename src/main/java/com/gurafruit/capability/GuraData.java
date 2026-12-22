@@ -15,6 +15,10 @@ public class GuraData implements IGuraData {
 
     private boolean chargingZ;
     private int zChargeTicks, kaishinTicks;
+    private int zCrackTicks, zCrackMaxTicks;
+    private float zCrackRatio;
+    private boolean zCrackOvercharged;
+    private double zCrackX, zCrackY, zCrackZ, zCrackDirX, zCrackDirY, zCrackDirZ;
 
     private int ruptureAnimMode, ruptureAnimTicks;
 
@@ -23,6 +27,7 @@ public class GuraData implements IGuraData {
     private double clampX, clampY, clampZ, clampRightX, clampRightZ;
 
     private int meidoPhase, meidoTicks;
+    private double meidoX, meidoY, meidoZ, meidoDirX, meidoDirZ;
 
     private int tsunamiTicks;
     private double tsunamiX, tsunamiY, tsunamiZ, tsunamiRightX, tsunamiRightZ;
@@ -80,6 +85,24 @@ public class GuraData implements IGuraData {
     @Override public void setZChargeTicks(int t) { this.zChargeTicks = Math.max(0, t); }
     @Override public int getKaishinTicks() { return kaishinTicks; }
     @Override public void setKaishinTicks(int t) { this.kaishinTicks = Math.max(0, t); }
+    @Override public int getZCrackTicks() { return zCrackTicks; }
+    @Override public void setZCrackTicks(int t) { this.zCrackTicks = Math.max(0, t); }
+    @Override public int getZCrackMaxTicks() { return zCrackMaxTicks; }
+    @Override public void setZCrackMaxTicks(int t) { this.zCrackMaxTicks = Math.max(1, t); }
+    @Override public float getZCrackRatio() { return zCrackRatio; }
+    @Override public void setZCrackRatio(float r) { this.zCrackRatio = r; }
+    @Override public boolean isZCrackOvercharged() { return zCrackOvercharged; }
+    @Override public void setZCrackOvercharged(boolean b) { this.zCrackOvercharged = b; }
+    @Override public double getZCrackX() { return zCrackX; }
+    @Override public double getZCrackY() { return zCrackY; }
+    @Override public double getZCrackZ() { return zCrackZ; }
+    @Override public double getZCrackDirX() { return zCrackDirX; }
+    @Override public double getZCrackDirY() { return zCrackDirY; }
+    @Override public double getZCrackDirZ() { return zCrackDirZ; }
+    @Override public void setZCrackOrigin(double x, double y, double z, double dx, double dy, double dz) {
+        this.zCrackX = x; this.zCrackY = y; this.zCrackZ = z;
+        this.zCrackDirX = dx; this.zCrackDirY = dy; this.zCrackDirZ = dz;
+    }
 
     @Override public int getRuptureAnimMode() { return ruptureAnimMode; }
     @Override public void setRuptureAnimMode(int mode) { this.ruptureAnimMode = mode; }
@@ -108,6 +131,15 @@ public class GuraData implements IGuraData {
     @Override public void setMeidoPhase(int p) { this.meidoPhase = p; }
     @Override public int getMeidoTicks() { return meidoTicks; }
     @Override public void setMeidoTicks(int t) { this.meidoTicks = Math.max(0, t); }
+    @Override public double getMeidoX() { return meidoX; }
+    @Override public double getMeidoY() { return meidoY; }
+    @Override public double getMeidoZ() { return meidoZ; }
+    @Override public double getMeidoDirX() { return meidoDirX; }
+    @Override public double getMeidoDirZ() { return meidoDirZ; }
+    @Override public void setMeidoOrigin(double x, double y, double z, double dx, double dz) {
+        this.meidoX = x; this.meidoY = y; this.meidoZ = z;
+        this.meidoDirX = dx; this.meidoDirZ = dz;
+    }
 
     @Override public int getTsunamiTicks() { return tsunamiTicks; }
     @Override public void setTsunamiTicks(int t) { this.tsunamiTicks = Math.max(0, t); }
@@ -152,6 +184,7 @@ public class GuraData implements IGuraData {
         fStateTicks = 0;
         m1AnimTicks = 0;
         chargingZ = false; zChargeTicks = 0; kaishinTicks = 0;
+        zCrackTicks = 0; zCrackMaxTicks = 28;
         ruptureAnimMode = 0; ruptureAnimTicks = 0;
         clampPhase = 0; clampTicks = 0; clampLeftId = -1; clampRightId = -1;
         meidoPhase = 0; meidoTicks = 0;
@@ -172,12 +205,18 @@ public class GuraData implements IGuraData {
         this.cdR = o.getCdR(); this.cdF = o.getCdF(); this.cdCounter = o.getCdCounter();
         this.m1Combo = o.getM1Combo(); this.m1ResetTicks = o.getM1ResetTicks(); this.m1AnimTicks = o.getM1AnimTicks();
         this.chargingZ = o.isChargingZ(); this.zChargeTicks = o.getZChargeTicks(); this.kaishinTicks = o.getKaishinTicks();
+        this.zCrackTicks = o.getZCrackTicks(); this.zCrackMaxTicks = o.getZCrackMaxTicks();
+        this.zCrackRatio = o.getZCrackRatio(); this.zCrackOvercharged = o.isZCrackOvercharged();
+        this.zCrackX = o.getZCrackX(); this.zCrackY = o.getZCrackY(); this.zCrackZ = o.getZCrackZ();
+        this.zCrackDirX = o.getZCrackDirX(); this.zCrackDirY = o.getZCrackDirY(); this.zCrackDirZ = o.getZCrackDirZ();
         this.ruptureAnimMode = o.getRuptureAnimMode(); this.ruptureAnimTicks = o.getRuptureAnimTicks();
         this.clampPhase = o.getClampPhase(); this.clampTicks = o.getClampTicks();
         this.clampLeftId = o.getClampLeftId(); this.clampRightId = o.getClampRightId();
         this.clampX = o.getClampX(); this.clampY = o.getClampY(); this.clampZ = o.getClampZ();
         this.clampRightX = o.getClampRightX(); this.clampRightZ = o.getClampRightZ();
         this.meidoPhase = o.getMeidoPhase(); this.meidoTicks = o.getMeidoTicks();
+        this.meidoX = o.getMeidoX(); this.meidoY = o.getMeidoY(); this.meidoZ = o.getMeidoZ();
+        this.meidoDirX = o.getMeidoDirX(); this.meidoDirZ = o.getMeidoDirZ();
         this.tsunamiTicks = o.getTsunamiTicks();
         this.tsunamiX = o.getTsunamiX(); this.tsunamiY = o.getTsunamiY(); this.tsunamiZ = o.getTsunamiZ();
         this.tsunamiRightX = o.getTsunamiRightX(); this.tsunamiRightZ = o.getTsunamiRightZ();

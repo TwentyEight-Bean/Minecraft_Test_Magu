@@ -306,84 +306,40 @@ public final class MaguClientEvents {
                 }
             });
 
-            // --- GURA REWORK ---
+            // --- GURA REWORK (DA BO HOAN TOAN VONG TRON TRANG XOAY LO LUNG!) ---
             p.getCapability(GuraDataProvider.GURA_DATA).ifPresent(g -> {
                 if (!g.hasFruit()) return;
 
-                // Khi cam Murakumogiri: Dau luoi dao tu dong tu Bong Chan Dong Chan Khong!
-                if (p.getMainHandItem().is(GuraItems.MURAKUMOGIRI.get())) {
-                    Vec3 tipPos = pPos.add(0, p.getEyeHeight() + 0.18, 0).add(finalRight.scale(0.56)).add(look.scale(1.18));
-                    ps.pushPose(); ps.translate(tipPos.x, tipPos.y, tipPos.z);
-                    GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.44F, time, 0.85F);
-                    ps.popPose();
-                }
-
-                // [Z] Kaishin Tap / Hold: Bong Chan Dong Chan Khong phinh to theo thoi gian gong!
-                if (g.isChargingZ() || g.getKaishinTicks() > 0) {
-                    float cRatio = g.isChargingZ()
-                            ? Mth.clamp((g.getZChargeTicks() + pt) / (float) com.gurafruit.skill.GuraSkillManager.Z_MAX_CHARGE, 0.15F, 1.0F)
-                            : 0.75F;
-                    Vec3 handPos = g.isChargingZ()
-                            ? pPos.add(0, p.getEyeHeight() - 0.22, 0).add(finalRight.scale(0.68)).subtract(look.scale(0.18))
-                            : pPos.add(0, p.getEyeHeight() - 0.18, 0).add(finalRight.scale(0.45)).add(look.scale(0.92));
-                    ps.pushPose(); ps.translate(handPos.x, handPos.y, handPos.z);
-                    GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.48F + cRatio * 0.48F, time * 1.5F, 0.96F);
-                    ps.popPose();
-                }
-
-                // [G] Heaven-Splitting Clash Pha 1: Ao anh Murakumogiri (neu tay khong) + QuakeBubble + Set Haki 2-pass!
-                if (g.getMeidoPhase() == 1) {
+                // [G] Heaven-Splitting Clash Pha 1 & 2: Ao anh Murakumogiri (neu tay khong) + Set Haki 2-Pass!
+                if (g.getMeidoPhase() == 1 || g.getMeidoPhase() == 2) {
                     Vec3 weaponPos = pPos.add(0, p.getEyeHeight() + 0.35, 0).add(finalRight.scale(0.58));
-                    if (!p.getMainHandItem().is(GuraItems.MURAKUMOGIRI.get())) {
+                    if (g.getMeidoPhase() == 1 && !p.getMainHandItem().is(GuraItems.MURAKUMOGIRI.get())) {
                         ps.pushPose(); ps.translate(weaponPos.x, weaponPos.y, weaponPos.z);
                         ps.mulPose(Axis.YP.rotationDegrees(-p.getYRot()));
                         GuraProceduralMeshes.renderPhantomMurakumogiri(ps, buffers, time);
                         ps.popPose();
                     }
-                    MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, weaponPos.add(0, 0.95, 0), time * 1.4F);
+                    MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, weaponPos.add(0, 0.85, 0), time * 1.4F);
                 }
 
-                // [V] Twin Tsunamis Pha 1 (ticks 1..18): 2 Bong Chan Dong tren CA 2 NAM DAM luc bat cheo & dap bung 2 ben!
-                int tsT = g.getTsunamiTicks();
-                if (tsT > 0 && tsT <= 18) {
-                    float spread = tsT < 7 ? 0.35F : Mth.lerp(Math.min(1.0F, (tsT - 6) / 5.0F), 0.35F, 1.25F);
-                    for (int s = -1; s <= 1; s += 2) {
-                        Vec3 fist = pPos.add(finalRight.scale(s * spread)).add(0, 1.32, 0).add(look.scale(tsT < 7 ? 0.55 : 0.20));
-                        ps.pushPose(); ps.translate(fist.x, fist.y, fist.z);
-                        GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.62F, time * 1.6F, 0.95F);
-                        ps.popPose();
-                    }
-                }
-
-                // [R] Shima Yurashi Pha 2 (Gong o dinh +16b): 2 Bong Chan Dong + Set Haki den-do!
+                // [R] Shima Yurashi Pha 2 (Gong tren dinh +18b): Set Haki Ba Vuong den-do khap nguoi!
                 if (g.getShimaPhase() == 2) {
-                    for (int s = -1; s <= 1; s += 2) {
-                        Vec3 grip = pPos.add(finalRight.scale(s * 1.25)).add(0, 1.65, 0);
-                        ps.pushPose(); ps.translate(grip.x, grip.y, grip.z);
-                        GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.95F, time * 1.7F, 0.98F);
-                        ps.popPose();
-                    }
                     MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, pPos.add(0, 1.4, 0), time * 1.6F);
                 }
 
-                // [F] Sovereign's Leap — Vong Tron Dinh Vi 30 Block cho LocalPlayer trong pha HOVER_AIM!
+                // [F] Sovereign's Leap — Tam Chi Huong Dap 30 Block gon sach cho LocalPlayer trong pha HOVER_AIM!
                 if (p == mc.player && g.getFState() == IGuraData.F_HOVER_AIM) {
                     Vec3 aimPt = com.gurafruit.skill.GuraSkillManager.computeSovereignAimPoint(mc.level, p);
                     boolean canEarlyLaunch = g.getFStateTicks() >= com.gurafruit.skill.GuraSkillManager.F_HOVER_MIN_LAUNCH;
                     GuraProceduralMeshes.renderLandingIndicator(ps, buffers, aimPt, canEarlyLaunch, time);
                 }
 
-                // [F] STOMP_WINDUP: Luong song rung chan nhe o chan phai luc ran dam
-                if (g.getFState() == IGuraData.F_STOMP_WINDUP) {
-                    ps.pushPose();
-                    ps.translate(pPos.x + finalRight.x * 0.25, pPos.y + 0.55, pPos.z + finalRight.z * 0.25);
-                    GuraProceduralMeshes.renderQuakeBubble(ps, buffers, 0.42F, time * 1.4F, 0.85F);
-                    ps.popPose();
-                }
-
-                // [R] Pha 3 (Meteor Slam) HOAC [F] SLAM_DIVE: Mui Non Ap Suat trang-xanh lao cam xuong dat!
+                // [R] Pha 3 (Meteor Slam) HOAC [F] SLAM_DIVE: Hieu ung GIA TOC SIEU AM (4 Mach Collars + 10 Speed Streaks!)
                 if (g.getShimaPhase() == 3 || g.getFState() == IGuraData.F_SLAM_DIVE) {
-                    GuraProceduralMeshes.renderDiveCone(ps, buffers, pPos, time);
+                    Vec3 diveVel = g.getShimaPhase() == 3
+                            ? new Vec3(0, -1, 0)
+                            : new Vec3(g.getFTargetX() - pPos.x, g.getFTargetY() - pPos.y, g.getFTargetZ() - pPos.z);
+                    GuraProceduralMeshes.renderKineticDiveVfx(ps, buffers, pPos, diveVel, time);
                 }
             });
         }
@@ -437,6 +393,8 @@ public final class MaguClientEvents {
                         GuraProceduralMeshes.renderResonanceLinkBeam(ps, buffers, b.pos, b.targetPos, prog, b.seed);
                 case GuraEffectS2C.FX_METEOR_TARGET ->
                         GuraProceduralMeshes.renderMeteorTargetRing(ps, buffers, b.pos, b.scale, prog, b.age + pt);
+                case GuraEffectS2C.FX_PIERCE_GLASS_WALL ->
+                        GuraProceduralMeshes.renderPiercedGlassWall(ps, buffers, b.pos, b.targetPos, b.scale, prog, b.seed);
                 case GuraEffectS2C.FX_CONQUEROR_HAKI ->
                         GuraProceduralMeshes.renderGuraConquerorHaki(ps, buffers, b.pos, b.scale, prog, b.seed);
                 case GuraEffectS2C.FX_BLADE_ARC ->

@@ -26,13 +26,11 @@ public final class GuraHudOverlay {
 
             boolean bisento = mc.player.getMainHandItem().is(GuraItems.MURAKUMOGIRI.get());
 
-            // Header
             gg.fill(startX, startY - 34, startX + panelW, startY - 19, 0xCC091622);
             gg.fill(startX, startY - 34, startX + 3, startY - 19, 0xFFFFFFFF);
             gg.drawString(mc.font, bisento ? "GURA + MURAKUMOGIRI" : "GURA GURA NO MI",
                     startX + 8, startY - 30, 0xFFE8FCFF, true);
 
-            // Active Fractures (0/5)
             int frY = startY - 17;
             gg.fill(startX, frY, startX + panelW, frY + 13, 0xCC060D14);
             int activeF = data.getActiveFractureCount();
@@ -47,8 +45,9 @@ public final class GuraHudOverlay {
 
             float zProg = data.isChargingZ()
                     ? Math.min(1F, data.getZChargeTicks() / (float) GuraSkillManager.Z_MAX_CHARGE)
-                    : (data.getKaishinTicks() > 0 ? 1F : 0F);
-            drawRow(gg, mc, startX, startY, panelW, rowH, "Z", "Kaishin (Fan)",
+                    : (data.getZCrackTicks() > 0 ? Math.min(1F, data.getZCrackTicks() / (float) Math.max(1, data.getZCrackMaxTicks())) : 0F);
+            drawRow(gg, mc, startX, startY, panelW, rowH, "Z",
+                    data.getZCrackTicks() > 0 ? "Cracking..." : "Kaishin (Fan)",
                     data.getCdZ(), GuraSkillManager.CD_Z, zProg, false, null);
 
             float xHighlight = data.getRuptureAnimTicks() > 0 ? 1F
@@ -57,16 +56,20 @@ public final class GuraHudOverlay {
                     activeF > 0 ? "Detonate (" + activeF + ")" : "Resonance Rupture",
                     data.getCdX(), GuraSkillManager.CD_X, xHighlight, false, null);
 
-            drawRow(gg, mc, startX, startY + 40, panelW, rowH, "C", "Spatial Clamp",
+            drawRow(gg, mc, startX, startY + 40, panelW, rowH, "C",
+                    data.getClampPhase() == 1 ? "Clamp [5b]" : (data.getClampPhase() == 2 ? "Clamp [3b]!" : "Spatial Clamp"),
                     data.getCdC(), GuraSkillManager.CD_C,
-                    data.getClampPhase() > 0 ? Math.min(1F, data.getClampTicks() / (float) GuraSkillManager.CLAMP_CLAP_END) : 0F, false, null);
+                    data.getClampPhase() > 0 ? Math.min(1F, data.getClampTicks() / (float) GuraSkillManager.CLAMP_STAGE3_TICK) : 0F, false, null);
 
-            drawRow(gg, mc, startX, startY + 60, panelW, rowH, "G", "Heaven Splitter",
-                    data.getCdG(), GuraSkillManager.CD_G, data.getMeidoPhase() > 0 ? 1F : 0F, false, null);
+            drawRow(gg, mc, startX, startY + 60, panelW, rowH, "G",
+                    data.getMeidoPhase() == 2 ? "Cracking Space!" : "Heaven Splitter",
+                    data.getCdG(), GuraSkillManager.CD_G,
+                    data.getMeidoPhase() > 0 ? Math.min(1F, data.getMeidoTicks() / (float) GuraSkillManager.MEIDO_SHATTER_TICK) : 0F, false, null);
 
-            drawRow(gg, mc, startX, startY + 80, panelW, rowH, "V", "Twin Tsunamis",
+            drawRow(gg, mc, startX, startY + 80, panelW, rowH, "V",
+                    data.getTsunamiTicks() > 0 && data.getTsunamiTicks() < GuraSkillManager.TSUNAMI_RELEASE_TICK ? "Cracking 2 Sides" : "Twin Tsunamis",
                     data.getCdV(), GuraSkillManager.CD_V,
-                    data.getTsunamiTicks() > 0 ? Math.min(1F, data.getTsunamiTicks() / 82.0F) : 0F, false, null);
+                    data.getTsunamiTicks() > 0 ? Math.min(1F, data.getTsunamiTicks() / (float) GuraSkillManager.TSUNAMI_COLLIDE_TICK) : 0F, false, null);
 
             int sp = data.getShimaPhase();
             String rLabel = switch (sp) {
@@ -80,31 +83,25 @@ public final class GuraHudOverlay {
                     data.getCdR(), GuraSkillManager.CD_R,
                     sp > 0 ? Math.min(1F, data.getShimaTicks() / (float) GuraSkillManager.SHIMA_END_TICKS) : 0F, false, null);
 
-            // [F] Sovereign's Leap — Dong bo day du 4 trang thai & vien nhap nhay 5s RECAST_READY!
             int fs = data.getFState();
             int ft = data.getFStateTicks();
-            boolean recastWindow = (fs == IGuraData.F_RECAST_READY);
+            boolean readyLaunch = (fs == IGuraData.F_HOVER_AIM && ft >= GuraSkillManager.F_HOVER_MIN_LAUNCH);
             String fLabel = switch (fs) {
-                case IGuraData.F_STOMP_WINDUP -> "Stomping...";
-                case IGuraData.F_RECAST_READY -> "LEAP READY!";
-                case IGuraData.F_HOVER_AIM -> ft >= GuraSkillManager.F_HOVER_MIN_LAUNCH ? "SLAM READY!" : "Aiming (30b)...";
-                case IGuraData.F_SLAM_DIVE -> "SLAM DIVE!";
+                case IGuraData.F_STOMP_WINDUP -> "Stomp & Leap!";
+                case IGuraData.F_HOVER_AIM -> readyLaunch ? "SLAM READY!" : "Aiming (30b)...";
+                case IGuraData.F_SLAM_DIVE -> "PIERCING DIVE!";
                 default -> "Sovereign's Leap";
             };
             float fProg = switch (fs) {
                 case IGuraData.F_STOMP_WINDUP -> ft / (float) GuraSkillManager.F_STOMP_TICKS;
-                case IGuraData.F_RECAST_READY -> 1.0F - (ft / (float) GuraSkillManager.F_RECAST_TICKS);
                 case IGuraData.F_HOVER_AIM -> ft / (float) GuraSkillManager.F_HOVER_MAX_TICKS;
                 case IGuraData.F_SLAM_DIVE -> 1.0F;
                 default -> 0.0F;
             };
-            String fOverrideStatus = recastWindow
-                    ? String.format("%.1fs", Math.max(0, GuraSkillManager.F_RECAST_TICKS - ft) / 20.0F)
-                    : (fs == IGuraData.F_HOVER_AIM ? (ft >= GuraSkillManager.F_HOVER_MIN_LAUNCH ? "GO!" : "AIM") : null);
+            String fStatus = (fs == IGuraData.F_HOVER_AIM) ? (readyLaunch ? "GO!" : "AIM") : null;
             drawRow(gg, mc, startX, startY + 120, panelW, rowH, "F", fLabel,
-                    data.getCdF(), GuraSkillManager.CD_F, fProg, recastWindow, fOverrideStatus);
+                    data.getCdF(), GuraSkillManager.CD_F, fProg, readyLaunch, fStatus);
 
-            // Noi tai Unshakable Emperor
             int saY = startY + 142;
             boolean armorOn = data.hasSuperArmor();
             gg.fill(startX, saY, startX + panelW, saY + 11, armorOn ? 0xCC1E6D99 : 0xAA0B1824);
@@ -135,8 +132,7 @@ public final class GuraHudOverlay {
         boolean ready = cd <= 0;
         if (pulseBorder) {
             boolean bright = (mc.player != null && (mc.player.tickCount / 4) % 2 == 0);
-            int borderCol = bright ? 0xFFFFFFFF : 0xCC63E6FF;
-            gg.fill(x - 1, y - 1, x + w + 1, y + h + 1, borderCol);
+            gg.fill(x - 1, y - 1, x + w + 1, y + h + 1, bright ? 0xFFFFFFFF : 0xCC63E6FF);
         }
         gg.fill(x, y, x + w, y + h, 0xB8091420);
 
