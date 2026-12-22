@@ -778,4 +778,80 @@ public final class GuraProceduralMeshes {
         vc.vertex(m, x3, y3, z3).color(r, g, b, a).uv(u0, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
         vc.vertex(m, x2, y2, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
     }
+
+    public static void renderLandingIndicator(PoseStack ps, MultiBufferSource buffers,
+                                              Vec3 pos, boolean canEarlyLaunch, float timeTicks) {
+        float pulse = 0.88F + 0.12F * Mth.sin(timeTicks * 0.25F);
+        float r = canEarlyLaunch ? 0.35F : 0.95F;
+        float g = canEarlyLaunch ? 0.95F : 0.85F;
+        float b = canEarlyLaunch ? 1.0F : 0.35F;
+        Vec3 ground = new Vec3(pos.x, pos.y + 0.08, pos.z);
+        renderSmoothCircularShockwave(ps, buffers, ground, 2.2F * pulse, 0.88F, r, g, b);
+        renderSmoothCircularShockwave(ps, buffers, ground, 1.15F * pulse, 0.72F, 1.0F, 1.0F, 1.0F);
+    }
+
+    public static void renderBisentoCrescentArc(PoseStack ps, MultiBufferSource buffers,
+                                                Vec3 pos, float scale, float progress, float yaw) {
+        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
+        if (fade <= 0.02F) return;
+        VertexConsumer vc = glow(buffers, TEX_QUAKE_WAVE);
+        ps.pushPose();
+        ps.translate(pos.x, pos.y, pos.z);
+        ps.mulPose(Axis.YP.rotationDegrees(-yaw));
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        int segs = 16;
+        float rOuter = scale * (0.85F + progress * 0.55F);
+        float rInner = rOuter * 0.58F;
+        float startAng = -1.15F;
+        float endAng = 1.15F;
+        for (int i = 0; i < segs; i++) {
+            float t0 = (float) i / segs;
+            float t1 = (float) (i + 1) / segs;
+            float a0 = Mth.lerp(t0, startAng, endAng);
+            float a1 = Mth.lerp(t1, startAng, endAng);
+            float w0 = Mth.sin(t0 * (float) Math.PI);
+            float w1 = Mth.sin(t1 * (float) Math.PI);
+            float ro0 = Mth.lerp(w0, rInner, rOuter);
+            float ro1 = Mth.lerp(w1, rInner, rOuter);
+            emitDoubleQuad(vc, m, nMat,
+                    Mth.sin(a0) * rInner, 0.0F, Mth.cos(a0) * rInner,
+                    Mth.sin(a0) * ro0, 0.0F, Mth.cos(a0) * ro0,
+                    Mth.sin(a1) * ro1, 0.0F, Mth.cos(a1) * ro1,
+                    Mth.sin(a1) * rInner, 0.0F, Mth.cos(a1) * rInner,
+                    t0, 0.0F, t1, 1.0F,
+                    0.85F, 0.96F, 1.0F, fade * 0.9F);
+        }
+        ps.popPose();
+    }
+
+    public static void renderFanShockwaveArc(PoseStack ps, MultiBufferSource buffers,
+                                             float width, float progress, float timeTicks) {
+        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
+        if (fade <= 0.02F) return;
+        VertexConsumer vc = glow(buffers, TEX_QUAKE_WAVE);
+        ps.pushPose();
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        float halfW = Math.max(0.6F, width * 0.5F);
+        float height = 1.6F + width * 0.22F;
+        float curveZ = 0.85F + 0.15F * Mth.sin(timeTicks * 0.35F);
+        int segs = 14;
+        for (int i = 0; i < segs; i++) {
+            float t0 = (float) i / segs;
+            float t1 = (float) (i + 1) / segs;
+            float x0 = Mth.lerp(t0, -halfW, halfW);
+            float x1 = Mth.lerp(t1, -halfW, halfW);
+            float z0 = (1.0F - (t0 * 2.0F - 1.0F) * (t0 * 2.0F - 1.0F)) * curveZ;
+            float z1 = (1.0F - (t1 * 2.0F - 1.0F) * (t1 * 2.0F - 1.0F)) * curveZ;
+            emitDoubleQuad(vc, m, nMat,
+                    x0, -height * 0.45F, z0,
+                    x0, height * 0.55F, z0,
+                    x1, height * 0.55F, z1,
+                    x1, -height * 0.45F, z1,
+                    t0, 0.0F, t1, 1.0F,
+                    0.82F, 0.96F, 1.0F, fade * 0.9F);
+        }
+        ps.popPose();
+    }
 }

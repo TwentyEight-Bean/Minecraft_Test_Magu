@@ -571,11 +571,12 @@ public final class MaguSkillManager {
 
         // Pha 2 (7..14 ticks / 0.35s - 0.7s): Luot chop nhoang 13 block (tu dong bam doc len troi don muc tieu dang chay sau [C]!)
         if (phase == 2) {
-            Vec3 dashDir = player.getLookAngle().normalize();
+            final Vec3 lookDir = player.getLookAngle().normalize();
+            Vec3 dashDir = lookDir;
             AABB airScan = player.getBoundingBox().inflate(14.0, 10.0, 14.0);
             List<LivingEntity> burningAir = sl.getEntitiesOfClass(LivingEntity.class, airScan,
                     en -> isEnemyTarget(player, en) && en.isOnFire() && !en.onGround()
-                            && en.position().subtract(player.getEyePosition()).normalize().dot(dashDir) > 0.65);
+                            && en.position().subtract(player.getEyePosition()).normalize().dot(lookDir) > 0.65);
             if (!burningAir.isEmpty()) {
                 dashDir = burningAir.get(0).position().add(0, 0.6, 0).subtract(player.getEyePosition()).normalize();
             }
